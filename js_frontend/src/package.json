@@ -5,16 +5,12 @@
   "scripts": {
     "generate:constellations": "node scripts/generate-constellations-data.cjs",
     "predev": "npm run generate:constellations",
-    "prebuild": "npm run generate:constellations",
-    "prestart": "npm run generate:constellations",
-    "dev": "next dev", 
+    "dev": "next dev",
     "build": "next build",
-    "start": "next start",
     "lint": "eslint ."
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
-    "@vercel/analytics": "1.6.1",
     "@radix-ui/react-accordion": "1.2.12",
     "@radix-ui/react-alert-dialog": "1.1.15",
     "@radix-ui/react-aspect-ratio": "1.1.8",

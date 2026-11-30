@@ -1,0 +1,105 @@
+// SVG version of services/src/path_builder.py: RA 360→0 left to right, Dec −90→90.
+import boundaries from "./boundaries.json"
+
+const GREEN = "#29d17d"
+const SHIFTS = [-360, 0, 360]
+
+// Removes the 360→0 jumps so that a shape stays continuous; the SHIFTS copies cover the wrap.
+function unwrap(points) {
+  let previous = points[0][0]
+  return points.map(([ra, dec]) => {
+    previous = ra + 360 * Math.round((previous - ra) / 360)
+    return [previous, dec]
+  })
+}
+
+const toSvg = (points, shift = 0) =>
+  points.map(([ra, dec]) => `${(360 - ra - shift) * 2},${(90 - dec) * 2}`).join(" ")
+
+const shapes = Object.entries(boundaries).flatMap(([name, parts]) =>
+  parts.map((part) => {
+    const outline = unwrap([...part, part[0]])
+    const first = outline[0]
+    const last = outline[outline.length - 1]
+    let fill = outline
+    // An outline that goes all the way round encloses a pole, so close the fill through it.
+    if (Math.abs(last[0] - first[0]) > 180) {
+      const pole = first[1] > 0 ? 90 : -90
+      fill = [...outline, [last[0], pole], [first[0], pole]]
+    }
+    return { name, outline, fill }
+  })
+)
+
+function center(name) {
+  if (name === "Скульптор") return [10.4, -32.12]
+  let points = boundaries[name].flat()
+  const ras = points.map(([ra]) => ra)
+  if (Math.max(...ras) - Math.min(...ras) > 180) {
+    const right = points.filter(([ra]) => ra < 180)
+    const left = points.filter(([ra]) => ra >= 180)
+    points = right.length >= left.length ? right : left
+  }
+  return [0, 1].map((axis) => points.reduce((sum, point) => sum + point[axis], 0) / points.length)
+}
+
+function Label({ at: [ra, dec], children }) {
+  return (
+    <text
+      x={(360 - ra) * 2}
+      y={(90 - dec) * 2 - 8}
+      textAnchor="middle"
+      fontSize="12"
+      fontWeight="bold"
+      fill="#5eeaa0"
+      stroke="#0a5c2e"
+      strokeWidth="2.5"
+      paintOrder="stroke"
+    >
+      {children}
+    </text>
+  )
+}
+
+function Dot({ at: [ra, dec], color }) {
+  return <circle cx={(360 - ra) * 2} cy={(90 - dec) * 2} r="3.5" fill={color} />
+}
+
+export default function SkyMap({ path, target, moveOwners }) {
+  // moveOwners[i] made the move that reached path[i + 1].
+  const stops = path
+    .map((name, i) => ({ name, owner: moveOwners[i - 1] }))
+    .filter(({ name }) => Object.hasOwn(boundaries, name))
+    .map((stop) => ({ ...stop, at: center(stop.name) }))
+  const line = stops.length > 1 ? unwrap(stops.map((stop) => stop.at)) : []
+  const visited = new Set(stops.map((stop) => stop.name))
+
+  return (
+    <svg viewBox="0 0 720 360" className="h-auto w-full bg-[#090b17]" role="img" aria-label="Маршрут партии">
+      {SHIFTS.map((shift) => (
+        <g key={shift}>
+          {shapes.map(({ name, outline, fill }, i) => (
+            <g key={i}>
+              {visited.has(name) && <polygon points={toSvg(fill, shift)} fill={GREEN} fillOpacity="0.18" />}
+              <polyline points={toSvg(outline, shift)} fill="none" stroke="white" strokeOpacity="0.75" strokeWidth="0.6" />
+            </g>
+          ))}
+        </g>
+      ))}
+      {line.length > 0 &&
+        [-720, ...SHIFTS, 720].map((shift) => (
+          <polyline key={shift} points={toSvg(line, shift)} fill="none" stroke={GREEN} strokeWidth="2" />
+        ))}
+      {stops.map((stop, i) => (
+        <Dot key={i} at={stop.at} color={stop.owner === "model" ? "#6fdcff" : GREEN} />
+      ))}
+      {stops.length > 0 && <Label at={stops[0].at}>Старт</Label>}
+      {Object.hasOwn(boundaries, target) && (
+        <>
+          <Dot at={center(target)} color={GREEN} />
+          <Label at={center(target)}>Финиш</Label>
+        </>
+      )}
+    </svg>
+  )
+}

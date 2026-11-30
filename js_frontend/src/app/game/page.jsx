@@ -5,12 +5,10 @@ import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { allConstellations } from "./constellations-data"
 import shortToFullNames from "./short-to-full-names"
+import { startGame, playerMove, modelMove, findName } from "./engine"
 
 const topRightButtonClass =
   "fixed top-12 right-16 z-50 origin-right text-right text-4xl uppercase tracking-[0.18em] text-zinc-300 transition-all duration-200 hover:text-white hover:scale-105 md:text-5xl"
-
-const topLeftUserClass =
-  "fixed top-12 left-16 z-50 text-left text-4xl text-zinc-300 md:text-5xl"
 
 const bottomRightActionClass =
   "fixed bottom-12 right-16 z-50 origin-right whitespace-nowrap text-right text-5xl uppercase tracking-[0.18em] text-foreground transition-all duration-200 hover:scale-105 hover:text-white md:text-6xl"
@@ -175,17 +173,6 @@ function normalizeGameState(rawState, { initialLives, difficulty, inputMethod, p
   }
 }
 
-async function readResponsePayload(response) {
-  const text = await response.text()
-  if (!text) return null
-
-  try {
-    return JSON.parse(text)
-  } catch {
-    return { error: text }
-  }
-}
-
 function ConstellationBackground({
   usedConstellations,
   onSelect,
@@ -282,81 +269,48 @@ function GameContent() {
   const searchParams = useSearchParams()
   const inputRef = useRef(null)
 
-  const lives = parseInt(searchParams.get("lives") || "3")
+  const lives = Math.max(1, Math.min(10, parseInt(searchParams.get("lives")) || 3))
   const difficulty = searchParams.get("difficulty") || "medium"
   const inputMethod = searchParams.get("inputMethod") || "type"
+  const storageKey = `game:${lives}:${difficulty}:${inputMethod}`
 
   const [input, setInput] = useState("")
   const [feedback, setFeedback] = useState(null)
-  const [gameState, setGameState] = useState(null)
+  const [game, setGame] = useState(null)
+  const [endedEarly, setEndedEarly] = useState(false)
   const [autocomplete, setAutocomplete] = useState(null)
   const [checkResult, setCheckResult] = useState(null)
-  const [requestError, setRequestError] = useState("")
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [isWaitingForModel, setIsWaitingForModel] = useState(false)
-  const [isLoggedIn, setIsLoggedIn] = useState(false)
-  const [username, setUsername] = useState("")
-  const [userId, setUserId] = useState(null)
 
+  const gameState = useMemo(() => {
+    const state = normalizeGameState(game, { initialLives: lives, difficulty, inputMethod })
+    return state && endedEarly
+      ? { ...state, gameStatus: "lost", endReason: "Игра завершена досрочно" }
+      : state
+  }, [game, endedEarly, lives, difficulty, inputMethod])
+
+  // An unfinished game survives a visit to the rules page (same tab only).
   useEffect(() => {
-    const loggedIn = localStorage.getItem("isLoggedIn") === "true"
-    const storedUsername = localStorage.getItem("username")
-    const storedUserId = localStorage.getItem("userId")
-    setIsLoggedIn(loggedIn)
-    if (storedUsername) {
-      setUsername(storedUsername)
-    }
-    if (storedUserId) {
-      const parsedUserId = Number(storedUserId)
-      if (Number.isInteger(parsedUserId) && parsedUserId > 0) {
-        setUserId(parsedUserId)
-      }
-    }
-  }, [])
-
-  const startGame = useCallback(async () => {
-    setRequestError("")
-    setGameState(null)
-
-    if (!Number.isInteger(userId) || userId <= 0) {
-      setRequestError("Нужно войти в аккаунт перед началом игры")
-      return
-    }
-
+    let saved = null
     try {
-      const response = await fetch("api/game/start", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, lives }),
-      })
-
-      const payload = await readResponsePayload(response)
-
-      if (!response.ok) {
-        setRequestError(payload?.error || "Не удалось начать игру")
-        return
-      }
-
-      const nextState = normalizeGameState(payload, {
-        initialLives: lives,
-        difficulty,
-        inputMethod,
-      })
-
-      if (!nextState) {
-        setRequestError("Бэкенд вернул неполное состояние игры")
-        return
-      }
-
-      setGameState(nextState)
-    } catch {
-      setRequestError("Бэкенд недоступен")
-    }
-  }, [userId, lives, difficulty, inputMethod])
+      saved = JSON.parse(sessionStorage.getItem(storageKey))
+    } catch {}
+    setEndedEarly(false)
+    setGame(saved || startGame(lives))
+  }, [lives, storageKey])
 
   useEffect(() => {
-    startGame()
-  }, [startGame])
+    if (!game) return
+    try {
+      if (game.game_over || endedEarly) sessionStorage.removeItem(storageKey)
+      else sessionStorage.setItem(storageKey, JSON.stringify(game))
+    } catch {}
+  }, [game, endedEarly, storageKey])
+
+  useEffect(() => {
+    if (!game || game.player_turn || game.game_over || endedEarly) return
+    const timeout = setTimeout(() => setGame(modelMove(game)), 900)
+    return () => clearTimeout(timeout)
+  }, [game, endedEarly])
 
   useEffect(() => {
     if (!input.trim() || !gameState) {
@@ -387,54 +341,13 @@ function GameContent() {
     setTimeout(() => setFeedback(null), 400)
   }, [])
 
-  const requestModelMove = useCallback(async (previousState) => {
-    if (!Number.isInteger(userId) || userId <= 0) {
-      setRequestError("Не удалось выполнить ход ИИ")
-      setIsWaitingForModel(false)
-      return
-    }
-
-    try {
-      const response = await fetch("api/game/model-move", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId }),
-      })
-
-      const payload = await readResponsePayload(response)
-
-      if (!response.ok) {
-        setRequestError(payload?.error || "Не удалось выполнить ход ИИ")
-        return
-      }
-
-      const nextState = normalizeGameState(payload, {
-        initialLives: lives,
-        difficulty,
-        inputMethod,
-        previousState,
-      })
-
-      if (!nextState) {
-        setRequestError("Бэкенд вернул неполное состояние игры")
-        return
-      }
-
-      setGameState(nextState)
-    } catch {
-      setRequestError("Не удалось выполнить ход ИИ")
-    } finally {
-      setIsWaitingForModel(false)
-    }
-  }, [difficulty, inputMethod, lives, userId])
-
   const checkIfUsed = useCallback(() => {
     if (!gameState || !input.trim()) {
       setCheckResult(null)
       return
     }
 
-    const guess = input.trim()
+    const guess = findName(input)
     if (gameState.usedConstellations.has(guess)) {
       setCheckResult("used")
     } else {
@@ -445,56 +358,18 @@ function GameContent() {
   }, [gameState, input])
 
   const submitMove = useCallback(
-    async (guess) => {
-      if (!gameState || !gameState.isPlayerTurn || gameState.gameStatus !== "playing" || !guess || isSubmitting) {
+    (guess) => {
+      if (!gameState || !gameState.isPlayerTurn || gameState.gameStatus !== "playing" || !guess) {
         return
       }
 
       setInput("")
       setAutocomplete(null)
-      setRequestError("")
-      setIsSubmitting(true)
-      setIsWaitingForModel(false)
-
-      try {
-        const response = await fetch("api/game/move", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ userId, move: guess }),
-        })
-
-        const payload = await readResponsePayload(response)
-        const nextState = normalizeGameState(payload, {
-          initialLives: lives,
-          difficulty,
-          inputMethod,
-          previousState: gameState,
-        })
-
-        if (nextState) {
-          setGameState(nextState)
-        }
-
-        if (!response.ok) {
-          setRequestError(payload?.error || "Ход отклонен")
-          showFeedback("error")
-          return
-        }
-
-        showFeedback("success")
-
-        if (nextState && !nextState.isPlayerTurn && nextState.gameStatus === "playing") {
-          setIsWaitingForModel(true)
-          void requestModelMove(nextState)
-        }
-      } catch {
-        setRequestError("Не удалось отправить ход")
-        showFeedback("error")
-      } finally {
-        setIsSubmitting(false)
-      }
+      const next = playerMove(game, guess)
+      setGame(next)
+      showFeedback(next.player_lives < game.player_lives ? "error" : "success")
     },
-    [difficulty, gameState, inputMethod, isSubmitting, lives, requestModelMove, showFeedback, userId]
+    [game, gameState, showFeedback]
   )
 
   const handleSubmit = useCallback(
@@ -509,28 +384,8 @@ function GameContent() {
     setInput(name)
   }, [])
 
-  const handleEndGame = useCallback(async () => {
-    if (!gameState || gameState.gameStatus !== "playing") return
-
-    // Call Java backend to mark game as finished/lost in DB
-    const token = localStorage.getItem('authToken')
-    if (token) {
-      const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8081"
-      try {
-        await fetch(`${apiBaseUrl}/api/games/abort`, {
-          method: 'POST',
-          headers: { 'Authorization': `Bearer ${token}` }
-        })
-      } catch (err) {
-        console.error('Failed to abort game on backend:', err)
-      }
-    }
-
-    setGameState((prev) => prev ? {
-      ...prev,
-      gameStatus: "lost",
-      endReason: "Игра завершена досрочно",
-    } : null)
+  const handleEndGame = useCallback(() => {
+    if (gameState?.gameStatus === "playing") setEndedEarly(true)
   }, [gameState])
 
   useEffect(() => {
@@ -579,7 +434,7 @@ function GameContent() {
       }`}
     >
       <img
-        src="/background_v3.jpg"
+        src={`${process.env.NEXT_PUBLIC_BASE_PATH}/background_v3.jpg`}
         alt=""
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 -z-20 h-full w-full object-cover"
@@ -589,13 +444,6 @@ function GameContent() {
 
       <Link href={`/rules?returnTo=${encodeURIComponent(returnUrl)}`} className={topRightButtonClass}>
         Правила
-      </Link>
-
-      <Link
-        href={isLoggedIn ? "/profile" : "/login"}
-        className={`${topLeftUserClass} uppercase tracking-[0.18em] transition-all duration-200 hover:text-white hover:scale-105`}
-      >
-        {isLoggedIn ? username : "Вход"}
       </Link>
 
       <div className="relative z-10 mt-20 flex w-full max-w-6xl justify-between gap-8 md:mt-24">
@@ -622,7 +470,7 @@ function GameContent() {
         <div className="mb-4 flex w-full max-w-3xl flex-col items-center">
           <div className="mb-6 h-px w-24 bg-foreground/20 " />
           <div className="flex min-h-[2.5rem] items-center justify-center tracking-[0.1em] text-zinc-300">
-            {isWaitingForModel || !gameState.isPlayerTurn ? (
+            {!gameState.isPlayerTurn ? (
               <ThinkingDots />
             ) : (
               <p className="text-4xl text-center origin-center">Ваш ход</p>
@@ -640,7 +488,7 @@ function GameContent() {
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Введите созвездие..."
-                disabled={!gameState.isPlayerTurn || gameState.gameStatus !== "playing" || isWaitingForModel}
+                disabled={!gameState.isPlayerTurn || gameState.gameStatus !== "playing"}
                 className="relative z-10 w-full bg-transparent border-b-2 border-foreground/30 text-foreground text-left text-4xl py-2 tracking-[0.08em] placeholder:text-zinc-600 focus:outline-none focus:border-foreground transition-colors disabled:opacity-50"
               />
               {autocomplete && autocomplete.toLowerCase() !== input.toLowerCase() && (
@@ -660,7 +508,7 @@ function GameContent() {
               <button
                 type="button"
                 onClick={checkIfUsed}
-                disabled={!input.trim() || isWaitingForModel}
+                disabled={!input.trim()}
                 className="text-4xl cursor-pointer transition-all duration-200 grayscale opacity-60 hover:opacity-100 hover:scale-105 disabled:opacity-20 disabled:cursor-not-allowed"
                 style={{ transform: 'scaleX(1)' }}
               >
@@ -669,8 +517,6 @@ function GameContent() {
             </div>
           )}
         </div>
-
-        {requestError && <p className="text-2xl mb-3 text-red-400 tracking-[0.08em]">{requestError}</p>}
 
         {showNeighbors && (
           <div className="mb-8 -mt-2 text-center max-w-4xl">

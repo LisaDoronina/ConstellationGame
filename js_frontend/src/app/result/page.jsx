@@ -1,15 +1,9 @@
 "use client"
 
-import { useState, useEffect } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { Suspense } from "react"
-
-const backButtonClass =
-  "pointer-events-auto origin-right text-right text-4xl uppercase tracking-[0.18em] text-zinc-300 transition-all duration-200 hover:text-white hover:scale-105 md:text-5xl"
-
-const topLeftUserClass =
-  "pointer-events-auto origin-left text-left text-4xl text-zinc-300 uppercase tracking-[0.18em] transition-all duration-200 hover:text-white hover:scale-105 md:text-5xl"
+import SkyMap from "./sky-map"
 
 const topRightButtonClass =
   "pointer-events-auto origin-right text-right text-4xl uppercase tracking-[0.18em] text-zinc-300 transition-all duration-200 hover:text-white hover:scale-105 md:text-5xl"
@@ -19,50 +13,29 @@ const actionButtonClass =
 
 function ResultContent() {
   const searchParams = useSearchParams()
-  const [isLoggedIn, setIsLoggedIn] = useState(false)
-  const [username, setUsername] = useState("")
-
-  useEffect(() => {
-    const loggedIn = localStorage.getItem('isLoggedIn') === 'true'
-    const storedUsername = localStorage.getItem('username')
-    setIsLoggedIn(loggedIn)
-    if (storedUsername) {
-      setUsername(storedUsername)
-    }
-  }, [])
-
   const result = searchParams.get("result") || "lost"
   const reason = searchParams.get("reason") || "Неизвестная причина"
   const start = searchParams.get("start") || "—"
   const target = searchParams.get("target") || "—"
   const rawPath = searchParams.get("path")
   const rawMoveOwners = searchParams.get("moveOwners")
-  const from = searchParams.get("from")
-  const backHref = from === "profile" ? "/profile" : "/menu"
 
-  let path = []
-  try {
-    path = rawPath ? JSON.parse(rawPath) : []
-  } catch {
-    path = []
+  const parseList = (raw) => {
+    try {
+      const list = JSON.parse(raw)
+      return Array.isArray(list) ? list.map(String) : []
+    } catch {
+      return []
+    }
   }
-
-  let moveOwners = []
-  try {
-    moveOwners = rawMoveOwners ? JSON.parse(rawMoveOwners) : []
-  } catch {
-    moveOwners = []
-  }
-
-  const imageUrl =
-    path.length > 0
-      ? `/api/path-image?path=${encodeURIComponent(JSON.stringify(path))}&target=${encodeURIComponent(target)}${moveOwners.length > 0 ? `&moveOwners=${encodeURIComponent(JSON.stringify(moveOwners))}` : ""}`
-      : null
+  const path = parseList(rawPath)
+  const moveOwners = parseList(rawMoveOwners)
+  const rulesHref = `/rules?returnTo=${encodeURIComponent(`/result?${searchParams.toString()}`)}`
 
   return (
     <main className="relative isolate min-h-screen bg-background">
         <img
-          src="/background_v3.jpg"
+          src={`${process.env.NEXT_PUBLIC_BASE_PATH}/background_v3.jpg`}
           alt=""
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 -z-20 h-full w-full object-cover"
@@ -71,21 +44,12 @@ function ResultContent() {
 
         <div className="relative mx-auto flex min-h-screen w-full flex-col px-16 py-12">
           <div className="relative flex items-start justify-center">
-            <Link href={isLoggedIn ? "/profile" : "/login"} className={`absolute left-0 ${topLeftUserClass}`}>
-              {isLoggedIn ? username : "Вход"}
-            </Link>
             <div className="pointer-events-none whitespace-nowrap text-center text-6xl font-bold uppercase tracking-[0.22em] text-foreground md:text-7xl">
               {result === "won" ? "Победа" : "Поражение"}
             </div>
-            {from === "profile" ? (
-              <Link href={backHref} className={`absolute right-0 ${backButtonClass}`}>
-                Назад
-              </Link>
-            ) : (
-              <Link href="/rules?returnTo=/result" className={`absolute right-0 ${topRightButtonClass}`}>
-                Правила
-              </Link>
-            )}
+            <Link href={rulesHref} className={`absolute right-0 ${topRightButtonClass}`}>
+              Правила
+            </Link>
           </div>
 
         <div className="mt-20 mx-auto flex w-full max-w-6xl justify-between gap-8 md:mt-14">
@@ -102,9 +66,9 @@ function ResultContent() {
         </div>
 
         <div className="mt-10 flex flex-1 flex-col items-center gap-8 pb-24">
-          {imageUrl ? (
+          {path.length > 0 ? (
             <div className="flex w-full max-w-6xl items-center justify-center overflow-hidden border border-foreground/20 bg-foreground/5">
-              <img src={imageUrl} alt="Маршрут партии" className="h-auto w-full object-contain" />
+              <SkyMap path={path} target={target} moveOwners={moveOwners} />
             </div>
           ) : (
             <div className="flex min-h-[28rem] w-full max-w-6xl items-center justify-center border border-foreground/20 bg-foreground/5">

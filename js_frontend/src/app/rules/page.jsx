@@ -1,6 +1,5 @@
 "use client"
 
-import { useState, useEffect } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { Suspense } from "react"
@@ -8,28 +7,16 @@ import { Suspense } from "react"
 const topRightButtonClass =
     "fixed top-12 right-16 z-50 origin-right text-right text-4xl uppercase tracking-[0.18em] text-zinc-300 transition-all duration-200 hover:text-white hover:scale-105 md:text-5xl"
 
-const topLeftUserClass =
-    "fixed top-12 left-16 z-50 text-left text-4xl uppercase tracking-[0.18em] text-zinc-300 transition-all duration-200 hover:text-white hover:scale-105 md:text-5xl"
-
 function RulesContent() {
   const searchParams = useSearchParams()
   const returnTo = searchParams.get("returnTo")
-  const [isLoggedIn, setIsLoggedIn] = useState(false)
-  const [username, setUsername] = useState("")
-
-  useEffect(() => {
-    const loggedIn = localStorage.getItem('isLoggedIn') === 'true'
-    const storedUsername = localStorage.getItem('username')
-    setIsLoggedIn(loggedIn)
-    if (storedUsername) {
-      setUsername(storedUsername)
-    }
-  }, [])
+  // Only same-site paths: returnTo comes from the URL.
+  const backHref = returnTo?.startsWith("/") && !/^\/[\/\\]/.test(returnTo) ? returnTo : "/menu"
 
   return (
       <main className="relative isolate min-h-screen bg-background overflow-y-auto">
         <img
-            src="/background_v3.jpg"
+            src={`${process.env.NEXT_PUBLIC_BASE_PATH}/background_v3.jpg`}
             alt=""
             aria-hidden="true"
             className="pointer-events-none fixed inset-0 -z-20 h-full w-full object-cover"
@@ -40,7 +27,7 @@ function RulesContent() {
             Правила
           </div>
           <Link
-              href={returnTo || "/menu"}
+              href={backHref}
               className={topRightButtonClass}
           >
             Назад

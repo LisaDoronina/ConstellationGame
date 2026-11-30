@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import Link from "next/link"
 
 const presetModes = [
@@ -25,27 +25,13 @@ const actionButtonClass =
 const rulesButtonClass =
   "fixed top-12 right-16 z-50 origin-right text-right text-4xl uppercase tracking-[0.18em] text-zinc-300 transition-all duration-200 hover:text-white hover:scale-105 md:text-5xl"
 
-const userButtonClass =
-  "fixed top-12 left-16 z-50 text-left text-4xl uppercase tracking-[0.18em] text-zinc-300 transition-all duration-200 hover:text-white hover:scale-105 md:text-5xl"
-
 export default function MenuPage() {
   const [selectedMode, setSelectedMode] = useState("normal")
-  const [isLoggedIn, setIsLoggedIn] = useState(false)
-  const [username, setUsername] = useState("")
   const [customSettings, setCustomSettings] = useState({
     lives: 3,
     difficulty: "medium",
     inputMethod: "type",
   })
-
-  useEffect(() => {
-    const loggedIn = localStorage.getItem("isLoggedIn") === "true"
-    const storedUsername = localStorage.getItem("username")
-    setIsLoggedIn(loggedIn)
-    if (storedUsername) {
-      setUsername(storedUsername)
-    }
-  }, [])
 
   const getGameSettings = () => {
     if (selectedMode === "custom") {
@@ -83,7 +69,7 @@ export default function MenuPage() {
   return (
     <main className="relative isolate h-screen overflow-hidden bg-background">
       <img
-        src="/background_v3.jpg"
+        src={`${process.env.NEXT_PUBLIC_BASE_PATH}/background_v3.jpg`}
         alt=""
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 -z-20 h-full w-full object-cover"
@@ -95,9 +81,6 @@ export default function MenuPage() {
         </div>
         <Link href="/rules?returnTo=/menu" className={rulesButtonClass}>
           Правила
-        </Link>
-        <Link href={isLoggedIn ? "/profile" : "/login"} className={userButtonClass}>
-          {isLoggedIn ? username : "Вход"}
         </Link>
 
         <div className="grid flex-1 gap-14 md:mt-14 md:grid-cols-[0.92fr_1.08fr] md:gap-12">
