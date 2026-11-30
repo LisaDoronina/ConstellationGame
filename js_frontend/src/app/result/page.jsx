@@ -6,10 +6,10 @@ import { Suspense } from "react"
 import SkyMap from "./sky-map"
 
 const topRightButtonClass =
-  "pointer-events-auto origin-right text-right text-4xl uppercase tracking-[0.18em] text-zinc-300 transition-all duration-200 hover:text-white hover:scale-105 md:text-5xl"
+  "pointer-events-auto origin-right text-right text-2xl uppercase tracking-[0.18em] text-zinc-300 transition-all duration-200 hover:text-white hover:scale-105 md:text-5xl"
 
 const actionButtonClass =
-  "pointer-events-auto origin-right whitespace-nowrap text-right text-5xl uppercase tracking-[0.18em] text-foreground transition-all duration-200 hover:scale-105 hover:text-white md:text-6xl"
+  "pointer-events-auto origin-right whitespace-nowrap text-right text-3xl uppercase tracking-[0.18em] text-foreground transition-all duration-200 hover:scale-105 hover:text-white md:text-6xl"
 
 function ResultContent() {
   const searchParams = useSearchParams()
@@ -33,7 +33,7 @@ function ResultContent() {
   const rulesHref = `/rules?returnTo=${encodeURIComponent(`/result?${searchParams.toString()}`)}`
 
   return (
-    <main className="relative isolate min-h-screen bg-background">
+    <main className="relative isolate min-h-dvh bg-background">
         <img
           src={`${process.env.NEXT_PUBLIC_BASE_PATH}/background_v3.jpg`}
           alt=""
@@ -42,48 +42,48 @@ function ResultContent() {
         />
         <div className="pointer-events-none fixed inset-0 -z-10 bg-[#070b16]/65" />
 
-        <div className="relative mx-auto flex min-h-screen w-full flex-col px-16 py-12">
-          <div className="relative flex items-start justify-center">
-            <div className="pointer-events-none whitespace-nowrap text-center text-6xl font-bold uppercase tracking-[0.22em] text-foreground md:text-7xl">
+        <div className="relative mx-auto flex min-h-dvh w-full flex-col px-5 py-5 md:px-16 md:py-12">
+          <div className="relative flex flex-col items-center gap-3 md:flex-row md:items-start md:justify-center">
+            <div className="pointer-events-none whitespace-nowrap text-center text-4xl font-bold uppercase tracking-[0.22em] text-foreground md:text-7xl">
               {result === "won" ? "Победа" : "Поражение"}
             </div>
-            <Link href={rulesHref} className={`absolute right-0 ${topRightButtonClass}`}>
+            <Link href={rulesHref} className={`order-first self-end md:order-none md:absolute md:right-0 ${topRightButtonClass}`}>
               Правила
             </Link>
           </div>
 
-        <div className="mt-20 mx-auto flex w-full max-w-6xl justify-between gap-8 md:mt-14">
-          <div className="text-left">
-            <p className="text-5xl font-bold tracking-[0.08em] text-white">Старт</p>
-            <p className="ml-14 text-5xl tracking-[0.08em] text-zinc-400">{start}</p>
+        <div className="mt-8 mx-auto flex w-full max-w-6xl justify-between gap-4 md:mt-14 md:gap-8">
+          <div className="flex flex-col text-left md:block">
+            <p className="text-2xl font-bold tracking-[0.08em] text-white md:text-5xl">Старт</p>
+            <p className="text-2xl tracking-[0.08em] text-zinc-400 md:ml-14 md:text-5xl">{start}</p>
           </div>
 
-          <div className="text-right [&>p]:origin-right">
-            <p className="mr-14 text-5xl tracking-[0.08em] text-zinc-400">{target}</p>
-            <p className="text-5xl font-bold tracking-[0.08em] text-white">Финиш</p>
+          <div className="flex flex-col-reverse text-right md:block [&>p]:origin-right">
+            <p className="text-2xl tracking-[0.08em] text-zinc-400 md:mr-14 md:text-5xl">{target}</p>
+            <p className="text-2xl font-bold tracking-[0.08em] text-white md:text-5xl">Финиш</p>
 
           </div>
         </div>
 
-        <div className="mt-10 flex flex-1 flex-col items-center gap-8 pb-24">
+        <div className="mt-6 flex flex-1 flex-col items-center gap-6 pb-24 md:mt-10 md:gap-8">
           {path.length > 0 ? (
             <div className="flex w-full max-w-6xl items-center justify-center overflow-hidden border border-foreground/20 bg-foreground/5">
               <SkyMap path={path} target={target} moveOwners={moveOwners} />
             </div>
           ) : (
-            <div className="flex min-h-[28rem] w-full max-w-6xl items-center justify-center border border-foreground/20 bg-foreground/5">
-              <p className="text-5xl tracking-[0.08em] text-zinc-500">Изображение маршрута недоступно</p>
+            <div className="flex min-h-48 w-full max-w-6xl md:min-h-[28rem] items-center justify-center border border-foreground/20 bg-foreground/5">
+              <p className="text-2xl tracking-[0.08em] text-zinc-500 md:text-5xl">Изображение маршрута недоступно</p>
             </div>
           )}
 
           <div className="w-full max-w-6xl">
-            <p className="text-4xl tracking-[0.08em] text-zinc-400">
+            <p className="text-2xl tracking-[0.08em] text-zinc-400 md:text-4xl">
               {path.length > 0 ? path.join(" → ") : reason}
             </p>
           </div>
 
         </div>
-          <Link href="/menu" className={`absolute bottom-12 right-14 ${actionButtonClass}`}>
+          <Link href="/menu" className={`absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-5 md:bottom-12 md:right-14 ${actionButtonClass}`}>
             На главную
           </Link>
         </div>
@@ -96,7 +96,7 @@ export default function ResultPage() {
     <Suspense
       fallback={
         <main className="min-h-screen bg-background flex items-center justify-center">
-          <p className="text-4xl tracking-[0.08em] text-zinc-400">Загрузка...</p>
+          <p className="text-2xl tracking-[0.08em] text-zinc-400 md:text-4xl">Загрузка...</p>
         </main>
       }
     >
