@@ -1,12 +1,15 @@
 // Browser port of services/cpp_core/src/engine/game_engine.cpp; keeps the same state shape.
 import { constellations } from "./constellations-data.js"
+import { englishNames, fold } from "./english-names.js"
 
 const names = Object.keys(constellations)
 const pick = (list) => list[Math.floor(Math.random() * list.length)]
 
+// Accepts the Russian name or the English one (case and accents ignored) and returns the Russian id.
 export function findName(input) {
   const wanted = input.trim().toLowerCase()
-  return names.find((name) => name.toLowerCase() === wanted)
+  const folded = fold(input)
+  return names.find((name) => name.toLowerCase() === wanted || (englishNames[name] && fold(englishNames[name]) === folded))
 }
 
 function withStatus(state) {
