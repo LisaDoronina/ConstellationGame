@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
-// Where the game is served on the site; change this to rename it.
-const basePath = '/games/constellations'
+// URL folder the game is served from; empty means the root of games.astroolymp.com.
+const basePath = ''
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
