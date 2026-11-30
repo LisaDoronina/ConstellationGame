@@ -2,6 +2,7 @@
 import assert from "node:assert/strict"
 import { constellations } from "./constellations-data.js"
 import { startGame, playerMove, modelMove } from "./engine.js"
+import { centerOffset, mapX } from "../result/projection.js"
 
 for (let i = 0; i < 2000; i++) {
   let state = startGame(3)
@@ -32,5 +33,11 @@ let dying = startGame(1)
 dying = playerMove(dying, "")
 assert.equal(dying.game_over, true)
 assert.equal(playerMove(dying, dying.neighbors[0]), dying)
+
+// A route across RA 0h stays together in the middle of the result map.
+const ras = [350, 370, 395]
+assert.deepEqual(ras.map((ra) => mapX(ra, centerOffset(ras))), [405, 365, 315])
+assert.equal(mapX(10, centerOffset([10])), 360)
+assert.equal(centerOffset([]), 0)
 
 console.log("engine ok")

@@ -22,6 +22,9 @@ const inputMethodChoices = [
 const actionButtonClass =
   "pointer-events-auto fixed bottom-12 right-16 z-50 origin-right whitespace-nowrap text-right text-4xl uppercase tracking-[0.18em] text-foreground transition-all duration-200 hover:scale-105 hover:text-white md:text-6xl"
 
+const homeButtonClass =
+  "fixed top-12 left-16 z-50 origin-left whitespace-nowrap text-4xl uppercase tracking-[0.12em] text-zinc-300 transition-all duration-200 hover:text-white hover:scale-105"
+
 const rulesButtonClass =
   "fixed top-12 right-16 z-50 origin-right text-right text-4xl uppercase tracking-[0.18em] text-zinc-300 transition-all duration-200 hover:text-white hover:scale-105 md:text-5xl"
 
@@ -67,7 +70,7 @@ export default function MenuPage() {
     }`
 
   return (
-    <main className="relative isolate h-screen overflow-hidden bg-background">
+    <main className="relative isolate h-screen overflow-y-auto bg-background">
       <img
         src={`${process.env.NEXT_PUBLIC_BASE_PATH}/background_v3.jpg`}
         alt=""
@@ -79,6 +82,9 @@ export default function MenuPage() {
         <div className="pointer-events-none text-center whitespace-nowrap text-6xl font-bold uppercase tracking-[0.22em] text-foreground md:text-7xl">
           Созвездия
         </div>
+        <a href="https://astroolymp.com/" className={homeButtonClass}>
+          ← StellarTask
+        </a>
         <Link href="/rules?returnTo=/menu" className={rulesButtonClass}>
           Правила
         </Link>

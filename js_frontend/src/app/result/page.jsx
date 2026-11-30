@@ -52,6 +52,8 @@ function ResultContent() {
             </Link>
           </div>
 
+          <p className="mt-4 origin-center self-center text-center text-4xl tracking-[0.08em] text-zinc-400">{reason}</p>
+
         <div className="mt-20 mx-auto flex w-full max-w-6xl justify-between gap-8 md:mt-14">
           <div className="text-left">
             <p className="text-5xl font-bold tracking-[0.08em] text-white">Старт</p>
@@ -67,7 +69,7 @@ function ResultContent() {
 
         <div className="mt-10 flex flex-1 flex-col items-center gap-8 pb-24">
           {path.length > 0 ? (
-            <div className="flex w-full max-w-6xl items-center justify-center overflow-hidden border border-foreground/20 bg-foreground/5">
+            <div className="flex w-full max-w-[min(72rem,110vh)] items-center justify-center overflow-hidden border border-foreground/20 bg-foreground/5">
               <SkyMap path={path} target={target} moveOwners={moveOwners} />
             </div>
           ) : (
@@ -77,14 +79,14 @@ function ResultContent() {
           )}
 
           <div className="w-full max-w-6xl">
-            <p className="text-4xl tracking-[0.08em] text-zinc-400">
-              {path.length > 0 ? path.join(" → ") : reason}
+            <p className="block transform-none text-4xl tracking-[0.08em] text-zinc-400">
+              {path.join(" → ")}
             </p>
           </div>
 
         </div>
           <Link href="/menu" className={`absolute bottom-12 right-14 ${actionButtonClass}`}>
-            На главную
+            В меню
           </Link>
         </div>
     </main>

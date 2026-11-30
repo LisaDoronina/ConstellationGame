@@ -173,97 +173,6 @@ function normalizeGameState(rawState, { initialLives, difficulty, inputMethod, p
   }
 }
 
-function ConstellationBackground({
-  usedConstellations,
-  onSelect,
-  isPlayerTurn,
-  showUsed,
-}) {
-  const gridPositions = useMemo(() => {
-    const positions = []
-    const cols = 8
-    const rows = 11
-
-    const isExcluded = (col, row) => {
-      if (row <= 1 && col >= 6) return true
-      if (row >= 9 && col <= 2) return true
-      if (row >= 9 && col >= 5) return true
-      if (row >= 2 && row <= 8 && col >= 2 && col <= 5) return true
-      return false
-    }
-
-    const seed = 54321
-    const random = (i) => {
-      const x = Math.sin(seed + i * 7777) * 10000
-      return x - Math.floor(x)
-    }
-
-    let idx = 0
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < cols; col++) {
-        if (!isExcluded(col, row) && idx < allConstellations.length) {
-          positions.push({
-            col,
-            row,
-            rotation: (random(idx) > 0.5 ? 1 : -1) * (10 + random(idx + 100) * 30),
-          })
-          idx++
-        }
-      }
-    }
-
-    while (positions.length < allConstellations.length) {
-      const i = positions.length
-      positions.push({
-        col: i % cols,
-        row: Math.floor(i / cols),
-        rotation: (random(i) > 0.5 ? 1 : -1) * (10 + random(i + 100) * 30),
-      })
-    }
-
-    return positions
-  }, [])
-
-  return (
-    <div className="fixed inset-0 overflow-hidden pointer-events-none z-0 p-4">
-      <div className="relative w-full h-full">
-        {allConstellations.map((name, i) => {
-          const isUsed = usedConstellations.has(name)
-          const pos = gridPositions[i]
-          const left = `${(pos.col / 7) * 90 + 5}%`
-          const top = `${(pos.row / 10) * 90 + 5}%`
-
-          return (
-            <button
-              key={name}
-              onClick={() => {
-                if (isPlayerTurn && !isUsed) {
-                  onSelect(name)
-                }
-              }}
-              disabled={!isPlayerTurn || isUsed}
-              className={`absolute text-base md:text-lg font-bold transition-all duration-300 pointer-events-auto whitespace-nowrap tracking-[0.1em] ${
-                isUsed && showUsed
-                  ? "text-amber-500/50"
-                  : isUsed
-                  ? "text-muted-foreground/20"
-                  : "text-muted-foreground/30 hover:text-muted-foreground/60 cursor-pointer"
-              }`}
-              style={{
-                left,
-                top,
-                transform: `rotate(${pos.rotation}deg)`,
-              }}
-            >
-              {name}
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
 function GameContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -328,6 +237,11 @@ function GameContent() {
     }
   }, [input, gameState])
 
+  // The input is disabled while the AI moves, which drops the cursor: give it back.
+  useEffect(() => {
+    if (gameState?.isPlayerTurn) inputRef.current?.focus()
+  }, [gameState?.isPlayerTurn])
+
   const handleKeyDown = (e) => {
     if (e.key === "Tab" && autocomplete) {
       e.preventDefault()
@@ -348,7 +262,9 @@ function GameContent() {
     }
 
     const guess = findName(input)
-    if (gameState.usedConstellations.has(guess)) {
+    if (!guess) {
+      setCheckResult("unknown")
+    } else if (gameState.usedConstellations.has(guess)) {
       setCheckResult("used")
     } else {
       setCheckResult("unused")
@@ -420,7 +336,8 @@ function GameContent() {
     )
   }
 
-  const neighborMoves = gameState.availableMoves || []
+  const isPlaying = gameState.gameStatus === "playing"
+  const neighborMoves = (gameState.availableMoves || []).filter((name) => !gameState.usedConstellations.has(name))
   const showNeighbors = inputMethod === "select"
   const showHints = gameState.difficulty === "easy"
 
@@ -429,9 +346,7 @@ function GameContent() {
 
   return (
     <main
-      className={`relative isolate h-screen bg-background flex flex-col items-center px-8 py-7 transition-colors duration-300 md:px-14 md:py-12 overflow-hidden ${
-        feedback === "success" ? "bg-green-950/30" : feedback === "error" ? "bg-red-950/30" : ""
-      }`}
+      className="relative isolate h-screen bg-background flex flex-col items-center px-8 py-7 md:px-14 md:py-12 overflow-y-auto"
     >
       <img
         src={`${process.env.NEXT_PUBLIC_BASE_PATH}/background_v3.jpg`}
@@ -439,8 +354,11 @@ function GameContent() {
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 -z-20 h-full w-full object-cover"
       />
-      <div className="pointer-events-none fixed inset-0 -z-10 bg-[#070b16]/65" />
-
+      <div
+        className={`pointer-events-none fixed inset-0 -z-10 transition-colors duration-300 ${
+          feedback === "success" ? "bg-green-950/65" : feedback === "error" ? "bg-red-950/65" : "bg-[#070b16]/65"
+        }`}
+      />
 
       <Link href={`/rules?returnTo=${encodeURIComponent(returnUrl)}`} className={topRightButtonClass}>
         Правила
@@ -470,7 +388,11 @@ function GameContent() {
         <div className="mb-4 flex w-full max-w-3xl flex-col items-center">
           <div className="mb-6 h-px w-24 bg-foreground/20 " />
           <div className="flex min-h-[2.5rem] items-center justify-center tracking-[0.1em] text-zinc-300">
-            {!gameState.isPlayerTurn ? (
+            {!isPlaying ? (
+              <p className="text-4xl text-center origin-center">
+                {gameState.gameStatus === "won" ? "Победа" : "Поражение"}
+              </p>
+            ) : !gameState.isPlayerTurn ? (
               <ThinkingDots />
             ) : (
               <p className="text-4xl text-center origin-center">Ваш ход</p>
@@ -518,14 +440,15 @@ function GameContent() {
           )}
         </div>
 
+        {/* Hidden, not removed, while the AI thinks: the page does not jump. */}
         {showNeighbors && (
-          <div className="mb-8 -mt-2 text-center max-w-4xl">
+          <div className={`mb-8 -mt-2 text-center max-w-4xl ${isPlaying && gameState.isPlayerTurn ? "" : "invisible"}`}>
             <div className="mx-auto flex flex-wrap justify-center gap-x-4 gap-y-3 px-4">
               {neighborMoves.map((move) => (
                 <button
                   key={move}
                   onClick={() => setInput(move)}
-                  className="inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full px-4 py-2 text-xl leading-none transition-colors tracking-[0.06em] text-foreground/70 hover:text-foreground"
+                  className="inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full px-4 py-2 text-3xl leading-none transition-colors tracking-[0.06em] text-foreground/70 hover:text-foreground"
                 >
                   {move}
                 </button>
@@ -560,7 +483,7 @@ function GameContent() {
           <p className={`text-4xl tracking-[0.08em] whitespace-nowrap ${
             checkResult === "used" ? "text-amber-500" : "text-zinc-400"
           }`}>
-            {checkResult === "used" ? "Уже названо" : "Ещё не названо"}
+            {{ used: "Уже названо", unused: "Ещё не названо", unknown: "Нет такого созвездия" }[checkResult]}
           </p>
         </div>
       )}

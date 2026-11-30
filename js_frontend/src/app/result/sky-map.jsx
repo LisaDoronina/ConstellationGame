@@ -1,8 +1,10 @@
 // SVG version of services/src/path_builder.py: RA 360→0 left to right, Dec −90→90.
 import boundaries from "./boundaries.json"
+import { centerOffset, mapX } from "./projection"
 
 const GREEN = "#29d17d"
-const SHIFTS = [-360, 0, 360]
+// Enough 360° copies to fill the map at any turn.
+const SHIFTS = [-720, -360, 0, 360, 720]
 
 // Removes the 360→0 jumps so that a shape stays continuous; the SHIFTS copies cover the wrap.
 function unwrap(points) {
@@ -43,11 +45,11 @@ function center(name) {
   return [0, 1].map((axis) => points.reduce((sum, point) => sum + point[axis], 0) / points.length)
 }
 
-function Label({ at: [ra, dec], children }) {
+function Label({ x, dec, children }) {
   return (
     <text
-      x={(360 - ra) * 2}
-      y={(90 - dec) * 2 - 8}
+      x={Math.min(Math.max(x, 24), 696)}
+      y={Math.max((90 - dec) * 2 - 8, 12)}
       textAnchor="middle"
       fontSize="12"
       fontWeight="bold"
@@ -61,8 +63,8 @@ function Label({ at: [ra, dec], children }) {
   )
 }
 
-function Dot({ at: [ra, dec], color }) {
-  return <circle cx={(360 - ra) * 2} cy={(90 - dec) * 2} r="3.5" fill={color} />
+function Dot({ x, dec, color }) {
+  return <circle cx={x} cy={(90 - dec) * 2} r="3.5" fill={color} />
 }
 
 export default function SkyMap({ path, target, moveOwners }) {
@@ -73,31 +75,35 @@ export default function SkyMap({ path, target, moveOwners }) {
     .map((stop) => ({ ...stop, at: center(stop.name) }))
   const line = stops.length > 1 ? unwrap(stops.map((stop) => stop.at)) : []
   const visited = new Set(stops.map((stop) => stop.name))
+  const finish = Object.hasOwn(boundaries, target) ? center(target) : null
+  const ras = (line.length ? line : stops.map((stop) => stop.at)).map(([ra]) => ra)
+  const offset = centerOffset(ras.length || !finish ? ras : [finish[0]])
+  const place = ([ra, dec]) => ({ x: mapX(ra, offset), dec })
 
   return (
-    <svg viewBox="0 0 720 360" className="h-auto w-full bg-[#090b17]" role="img" aria-label="Маршрут партии">
+    <svg viewBox="0 0 720 360" className="h-auto w-full bg-[#090b17]" overflow="hidden" role="img" aria-label="Маршрут партии">
       {SHIFTS.map((shift) => (
         <g key={shift}>
           {shapes.map(({ name, outline, fill }, i) => (
             <g key={i}>
-              {visited.has(name) && <polygon points={toSvg(fill, shift)} fill={GREEN} fillOpacity="0.18" />}
-              <polyline points={toSvg(outline, shift)} fill="none" stroke="white" strokeOpacity="0.75" strokeWidth="0.6" />
+              {visited.has(name) && <polygon points={toSvg(fill, shift + offset)} fill={GREEN} fillOpacity="0.18" />}
+              <polyline points={toSvg(outline, shift + offset)} fill="none" stroke="white" strokeOpacity="0.75" strokeWidth="0.6" />
             </g>
           ))}
         </g>
       ))}
       {line.length > 0 &&
-        [-720, ...SHIFTS, 720].map((shift) => (
-          <polyline key={shift} points={toSvg(line, shift)} fill="none" stroke={GREEN} strokeWidth="2" />
+        SHIFTS.map((shift) => (
+          <polyline key={shift} points={toSvg(line, shift + offset)} fill="none" stroke={GREEN} strokeWidth="2" />
         ))}
       {stops.map((stop, i) => (
-        <Dot key={i} at={stop.at} color={stop.owner === "model" ? "#6fdcff" : GREEN} />
+        <Dot key={i} {...place(stop.at)} color={stop.owner === "model" ? "#6fdcff" : GREEN} />
       ))}
-      {stops.length > 0 && <Label at={stops[0].at}>Старт</Label>}
-      {Object.hasOwn(boundaries, target) && (
+      {stops.length > 0 && <Label {...place(stops[0].at)}>Старт</Label>}
+      {finish && (
         <>
-          <Dot at={center(target)} color={GREEN} />
-          <Label at={center(target)}>Финиш</Label>
+          <Dot {...place(finish)} color={GREEN} />
+          <Label {...place(finish)}>Финиш</Label>
         </>
       )}
     </svg>
