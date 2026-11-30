@@ -2,7 +2,7 @@
 
 ## Light version (this branch)
 
-A static site: no database, login, backend or OpenAI. The rules and the opponent run in the browser (`js_frontend/src/app/game/engine.js`). The Java, C++ and Python sections below apply only to the full version.
+A static site: no database, login, backend or OpenAI. The rules and the opponent run in the browser (`js_frontend/src/app/game/engine.js`). The Java, C++ and database notes below apply only to the full version.
 
 ```
 cd js_frontend/src
@@ -21,15 +21,7 @@ Set up once:
 
 To serve the game from a folder instead of the domain root, set `basePath` in `next.config.mjs` and rebuild.
 
-**Model setup (OpenAI):** 
-
-- install python dependencies ```pip install -r requirements.txt``` 
-
-- copy ```.env.example``` to ```.env``` and set your OpenAI API key there ```OPENAI_API_KEY=sk-...```
-
-- to run tests ```python python_ml/test/test_model_service.py```
-
-- to run the server ```python python_ml/src/main.py``` or ```python -m python_ml.src.main```
+**Full version:**
 
 - to run front:
 ```cd js_frontend\src```
