@@ -500,7 +500,7 @@ function GameContent() {
       </div>
 
 
-      <div className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-5 z-50 flex flex-col items-start md:bottom-12 md:left-16">
+      <div className="fixed bottom-[calc(max(1.25rem,env(safe-area-inset-bottom))+2.5rem)] left-5 z-50 flex flex-col items-start md:bottom-24 md:left-16">
         <p className="text-muted-foreground/60 mb-1 uppercase tracking-[0.15em] text-2xl md:text-3xl">
           {t("game.lives")}
         </p>
