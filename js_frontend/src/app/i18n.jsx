@@ -156,7 +156,7 @@ export function LangToggle() {
       type="button"
       onClick={() => choose(lang === "ru" ? "en" : "ru")}
       aria-label={t("toggle")}
-      className="absolute top-4 left-1/2 z-50 -translate-x-1/2 px-1 text-2xl uppercase tracking-[0.18em] text-zinc-300 transition-colors duration-200 hover:text-white md:top-2 md:text-4xl"
+      className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-5 z-50 text-2xl uppercase tracking-[0.18em] text-zinc-300 transition-colors duration-200 hover:text-white md:bottom-12 md:left-16 md:text-4xl"
     >
       {lang === "ru" ? "EN" : "RU"}
     </button>

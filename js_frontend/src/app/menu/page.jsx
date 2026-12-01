@@ -15,7 +15,7 @@ const actionButtonClass =
   "pointer-events-auto fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-5 z-50 origin-right whitespace-nowrap text-right text-3xl md:bottom-12 md:right-16 uppercase tracking-[0.18em] text-foreground transition-all duration-200 hover:scale-105 hover:text-white md:text-6xl"
 
 const homeButtonClass =
-  "absolute top-4 left-4 md:fixed md:top-12 md:left-16 z-50 origin-left whitespace-nowrap text-xl md:text-4xl uppercase tracking-[0.12em] text-zinc-300 transition-all duration-200 hover:text-white hover:scale-105"
+  "absolute top-4 left-4 md:fixed md:top-12 md:left-16 z-50 origin-left whitespace-nowrap text-2xl md:text-4xl uppercase tracking-[0.12em] text-zinc-300 transition-all duration-200 hover:text-white hover:scale-105"
 
 const rulesButtonClass =
   "fixed top-5 right-5 z-50 origin-right text-right text-2xl md:top-12 md:right-16 uppercase tracking-[0.18em] text-zinc-300 transition-all duration-200 hover:text-white hover:scale-105 md:text-5xl"
