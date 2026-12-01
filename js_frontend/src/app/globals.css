@@ -130,8 +130,11 @@
   h5,
   h6 {
     display: inline-block;
-    transform: scaleX(1.45);
-    transform-origin: left center;
+
+    @media (width >= 48rem) {
+      transform: scaleX(1.45);
+      transform-origin: left center;
+    }
   }
 
   a,
@@ -143,8 +146,11 @@
   span,
   textarea {
     display: inline-block;
-    transform: scaleX(1.2);
-    transform-origin: left center;
+
+    @media (width >= 48rem) {
+      transform: scaleX(1.2);
+      transform-origin: left center;
+    }
   }
 
   body {

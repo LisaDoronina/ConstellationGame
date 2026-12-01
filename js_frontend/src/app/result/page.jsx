@@ -6,10 +6,10 @@ import { Suspense } from "react"
 import SkyMap from "./sky-map"
 
 const topRightButtonClass =
-  "pointer-events-auto origin-right text-right text-4xl uppercase tracking-[0.18em] text-zinc-300 transition-all duration-200 hover:text-white hover:scale-105 md:text-5xl"
+  "pointer-events-auto origin-right text-right text-2xl uppercase tracking-[0.18em] text-zinc-300 transition-all duration-200 hover:text-white hover:scale-105 md:text-5xl"
 
 const actionButtonClass =
-  "pointer-events-auto origin-right whitespace-nowrap text-right text-5xl uppercase tracking-[0.18em] text-foreground transition-all duration-200 hover:scale-105 hover:text-white md:text-6xl"
+  "pointer-events-auto origin-right whitespace-nowrap text-right text-3xl uppercase tracking-[0.18em] text-foreground transition-all duration-200 hover:scale-105 hover:text-white md:text-6xl"
 
 function ResultContent() {
   const searchParams = useSearchParams()
@@ -42,50 +42,50 @@ function ResultContent() {
         />
         <div className="pointer-events-none fixed inset-0 -z-10 bg-[#070b16]/65" />
 
-        <div className="relative mx-auto flex min-h-screen w-full flex-col px-16 py-12">
+        <div className="relative mx-auto flex min-h-screen w-full flex-col px-4 pt-16 pb-6 md:px-16 md:py-12">
           <div className="relative flex items-start justify-center">
-            <div className="pointer-events-none whitespace-nowrap text-center text-6xl font-bold uppercase tracking-[0.22em] text-foreground md:text-7xl">
+            <div className="pointer-events-none whitespace-nowrap text-center text-4xl font-bold uppercase tracking-[0.22em] text-foreground md:text-7xl">
               {result === "won" ? "Победа" : "Поражение"}
             </div>
-            <Link href={rulesHref} className={`absolute right-0 ${topRightButtonClass}`}>
+            <Link href={rulesHref} className={`absolute -top-12 right-0 md:top-auto ${topRightButtonClass}`}>
               Правила
             </Link>
           </div>
 
-          <p className="mt-4 origin-center self-center text-center text-4xl tracking-[0.08em] text-zinc-400">{reason}</p>
+          <p className="mt-4 origin-center self-center text-center text-xl md:text-4xl tracking-[0.08em] text-zinc-400">{reason}</p>
 
-        <div className="mt-20 mx-auto flex w-full max-w-6xl justify-between gap-8 md:mt-14">
+        <div className="mt-8 mx-auto flex w-full max-w-6xl justify-between gap-4 md:mt-14 md:gap-8">
           <div className="text-left">
-            <p className="text-5xl font-bold tracking-[0.08em] text-white">Старт</p>
-            <p className="ml-14 text-5xl tracking-[0.08em] text-zinc-400">{start}</p>
+            <p className="text-3xl md:text-5xl font-bold tracking-[0.08em] text-white">Старт</p>
+            <p className="text-2xl md:ml-14 md:text-5xl tracking-[0.08em] text-zinc-400">{start}</p>
           </div>
 
           <div className="text-right [&>p]:origin-right">
-            <p className="mr-14 text-5xl tracking-[0.08em] text-zinc-400">{target}</p>
-            <p className="text-5xl font-bold tracking-[0.08em] text-white">Финиш</p>
+            <p className="text-2xl md:mr-14 md:text-5xl tracking-[0.08em] text-zinc-400">{target}</p>
+            <p className="text-3xl md:text-5xl font-bold tracking-[0.08em] text-white">Финиш</p>
 
           </div>
         </div>
 
-        <div className="mt-10 flex flex-1 flex-col items-center gap-8 pb-24">
+        <div className="mt-6 flex flex-1 flex-col items-center gap-4 md:mt-10 md:gap-8 md:pb-24">
           {path.length > 0 ? (
             <div className="flex w-full max-w-[min(72rem,110vh)] items-center justify-center overflow-hidden border border-foreground/20 bg-foreground/5">
               <SkyMap path={path} target={target} moveOwners={moveOwners} />
             </div>
           ) : (
-            <div className="flex min-h-[28rem] w-full max-w-6xl items-center justify-center border border-foreground/20 bg-foreground/5">
-              <p className="text-5xl tracking-[0.08em] text-zinc-500">Изображение маршрута недоступно</p>
+            <div className="flex min-h-48 md:min-h-[28rem] w-full max-w-6xl items-center justify-center border border-foreground/20 bg-foreground/5">
+              <p className="text-2xl md:text-5xl tracking-[0.08em] text-zinc-500">Изображение маршрута недоступно</p>
             </div>
           )}
 
           <div className="w-full max-w-6xl">
-            <p className="block transform-none text-4xl tracking-[0.08em] text-zinc-400">
+            <p className="block transform-none text-xl md:text-4xl tracking-[0.08em] text-zinc-400">
               {path.join(" → ")}
             </p>
           </div>
 
         </div>
-          <Link href="/menu" className={`absolute bottom-12 right-14 ${actionButtonClass}`}>
+          <Link href="/menu" className={`mt-6 self-end md:absolute md:bottom-12 md:right-14 md:mt-0 md:self-auto ${actionButtonClass}`}>
             В меню
           </Link>
         </div>
