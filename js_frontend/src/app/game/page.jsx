@@ -6,6 +6,8 @@ import Link from "next/link"
 import { allConstellations } from "./constellations-data"
 import shortToFullNames from "./short-to-full-names"
 import { startGame, playerMove, modelMove, findName } from "./engine"
+import { fold } from "./english-names"
+import { useLang } from "../i18n"
 
 const topRightButtonClass =
   "fixed top-5 right-5 z-50 origin-right text-right text-2xl md:top-12 md:right-16 uppercase tracking-[0.18em] text-zinc-300 transition-all duration-200 hover:text-white hover:scale-105 md:text-5xl"
@@ -30,10 +32,11 @@ function toFullConstellationName(name) {
 }
 
 function ThinkingDots() {
+  const { t } = useLang()
   return (
     <div
       className="mx-auto flex w-fit items-center justify-center gap-[14px]"
-      aria-label="ИИ думает"
+      aria-label={t("game.thinking")}
       role="status"
     >
       {[0, 1, 2].map((index) => (
@@ -268,6 +271,7 @@ function GameContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const inputRef = useRef(null)
+  const { t, name, lang } = useLang()
 
   const lives = Math.max(1, Math.min(10, parseInt(searchParams.get("lives")) || 3))
   const difficulty = searchParams.get("difficulty") || "medium"
@@ -318,15 +322,17 @@ function GameContent() {
       return
     }
 
-    const inputLower = input.toLowerCase()
-    const matches = allConstellations.filter((c) => c.toLowerCase().startsWith(inputLower))
+    // Suggestions are in the language on screen; English also ignores accents.
+    const norm = lang === "en" ? fold : (text) => text.toLowerCase()
+    const typed = norm(input)
+    const matches = allConstellations.map(name).filter((c) => norm(c).startsWith(typed))
 
-    if (matches.length === 1 && matches[0].toLowerCase() !== inputLower) {
+    if (matches.length === 1 && norm(matches[0]) !== typed) {
       setAutocomplete(matches[0])
     } else {
       setAutocomplete(null)
     }
-  }, [input, gameState])
+  }, [input, gameState, lang, name])
 
   const handleKeyDown = (e) => {
     if (e.key === "Tab" && autocomplete) {
@@ -415,7 +421,7 @@ function GameContent() {
   if (!gameState) {
     return (
       <main className="min-h-screen bg-background flex items-center justify-center">
-        <p className="text-muted-foreground text-2xl tracking-[0.15em]">Загрузка...</p>
+        <p className="text-muted-foreground text-2xl tracking-[0.15em]">{t("loading")}</p>
       </main>
     )
   }
@@ -443,27 +449,27 @@ function GameContent() {
 
 
       <Link href={`/rules?returnTo=${encodeURIComponent(returnUrl)}`} className={topRightButtonClass}>
-        Правила
+        {t("rules")}
       </Link>
 
       <div className="relative z-10 mt-10 flex w-full max-w-6xl justify-between gap-4 md:mt-24 md:gap-8">
         <div className="flex flex-col gap-1 text-left">
-          <p className="text-2xl font-bold tracking-[0.08em] text-white md:text-5xl">Старт</p>
-          <p className="text-2xl tracking-[0.08em] text-zinc-300 md:text-5xl">{gameState.startConstellation}</p>
+          <p className="text-2xl font-bold tracking-[0.08em] text-white md:text-5xl">{t("start")}</p>
+          <p className="text-2xl tracking-[0.08em] text-zinc-300 md:text-5xl">{name(gameState.startConstellation)}</p>
         </div>
         <div className="flex flex-col gap-1 text-right [&>p]:origin-right">
-          <p className="text-2xl font-bold tracking-[0.08em] text-white md:text-5xl">Финиш</p>
-          <p className="text-2xl tracking-[0.08em] text-zinc-300 md:text-5xl">{gameState.targetConstellation}</p>
+          <p className="text-2xl font-bold tracking-[0.08em] text-white md:text-5xl">{t("finish")}</p>
+          <p className="text-2xl tracking-[0.08em] text-zinc-300 md:text-5xl">{name(gameState.targetConstellation)}</p>
         </div>
       </div>
 
       <div className="relative z-10 flex flex-1 flex-col items-center justify-center w-full mt-6 md:-mt-12">
         <div className="mb-4 flex w-full max-w-3xl flex-col items-center gap-1 text-center [&>p]:origin-center">
           <p className="text-3xl tracking-[0.08em] text-white md:text-6xl text-bold">
-            Текущее созвездие
+            {t("game.current")}
           </p>
           <p className="text-4xl md:text-6xl font-bold text-foreground tracking-[0.12em] drop-shadow-[0_0_20px_rgba(255,255,255,0.4)]">
-            {gameState.currentConstellation}
+            {name(gameState.currentConstellation)}
           </p>
         </div>
 
@@ -473,7 +479,7 @@ function GameContent() {
             {!gameState.isPlayerTurn ? (
               <ThinkingDots />
             ) : (
-              <p className="text-3xl text-center origin-center md:text-4xl">Ваш ход</p>
+              <p className="text-3xl text-center origin-center md:text-4xl">{t("game.yourTurn")}</p>
             )}
           </div>
         </div>
@@ -487,7 +493,7 @@ function GameContent() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="Введите созвездие..."
+                placeholder={t("game.placeholder")}
                 autoCapitalize="words"
                 autoComplete="off"
                 autoCorrect="off"
@@ -505,7 +511,7 @@ function GameContent() {
                 </div>
               )}
             </div>
-            {autocomplete && <p className="hidden md:block text-2xl text-zinc-500 mt-2 text-left tracking-[0.08em]">Tab для автодополнения</p>}
+            {autocomplete && <p className="hidden md:block text-2xl text-zinc-500 mt-2 text-left tracking-[0.08em]">{t("game.tabHint")}</p>}
             {/* phones have no Tab key: one tap plays the suggested move */}
             {autocomplete && (
               <button
@@ -539,14 +545,14 @@ function GameContent() {
               {neighborMoves.map((move) => (
                 <button
                   key={move}
-                  onClick={() => setInput(move)}
+                  onClick={() => setInput(name(move))}
                   className="inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full px-4 py-2 text-xl leading-none transition-colors tracking-[0.06em] text-foreground/70 hover:text-foreground"
                 >
-                  {move}
+                  {name(move)}
                 </button>
               ))}
               {neighborMoves.length === 0 && (
-                <p className="text-lg text-muted-foreground tracking-[0.1em]">Нет доступных ходов</p>
+                <p className="text-lg text-muted-foreground tracking-[0.1em]">{t("game.noMoves")}</p>
               )}
             </div>
           </div>
@@ -556,7 +562,7 @@ function GameContent() {
 
       <div className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-5 z-50 flex flex-col items-start md:bottom-12 md:left-16">
         <p className="text-muted-foreground/60 mb-1 uppercase tracking-[0.15em] text-2xl md:text-3xl">
-          Жизни
+          {t("game.lives")}
         </p>
         <div className="flex gap-2">
           {Array.from({ length: gameState.maxLives }).map((_, i) => (
@@ -575,7 +581,7 @@ function GameContent() {
           <p className={`text-2xl md:text-4xl tracking-[0.08em] whitespace-nowrap ${
             checkResult === "used" ? "text-amber-500" : "text-zinc-400"
           }`}>
-            {checkResult === "used" ? "Уже названо" : "Ещё не названо"}
+            {checkResult === "used" ? t("game.used") : t("game.unused")}
           </p>
         </div>
       )}
@@ -585,7 +591,7 @@ function GameContent() {
         onClick={handleEndGame}
         className={bottomRightActionClass}
       >
-        Завершить
+        {t("game.end")}
       </button>
 
       <style jsx global>{`
@@ -606,11 +612,12 @@ function GameContent() {
 }
 
 export default function GamePage() {
+  const { t } = useLang()
   return (
     <Suspense
       fallback={
         <main className="min-h-screen bg-background flex items-center justify-center">
-          <p className="text-muted-foreground text-2xl tracking-[0.15em]">Загрузка...</p>
+          <p className="text-muted-foreground text-2xl tracking-[0.15em]">{t("loading")}</p>
         </main>
       }
     >

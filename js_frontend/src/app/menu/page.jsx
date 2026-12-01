@@ -2,22 +2,14 @@
 
 import { useState } from "react"
 import Link from "next/link"
+import { useLang } from "../i18n"
 
-const presetModes = [
-  { id: "easy", label: "Легкий", description: "5 жизней, подсказки, из списка" },
-  { id: "normal", label: "Средний", description: "3 жизни, подсказки" },
-  { id: "hard", label: "Сложный", description: "3 жизни, нет подсказок" },
-]
+// Labels live in i18n.jsx under mode.<id>, hints.<id> and input.<id>.
+const presetModes = [{ id: "easy" }, { id: "normal" }, { id: "hard" }]
 
-const difficultyChoices = [
-  { id: "easy", label: "да" },
-  { id: "medium", label: "нет" },
-]
+const difficultyChoices = [{ id: "easy" }, { id: "medium" }]
 
-const inputMethodChoices = [
-  { id: "type", label: "вручную" },
-  { id: "select", label: "из списка" },
-]
+const inputMethodChoices = [{ id: "type" }, { id: "select" }]
 
 const actionButtonClass =
   "pointer-events-auto fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-5 z-50 origin-right whitespace-nowrap text-right text-3xl md:bottom-12 md:right-16 uppercase tracking-[0.18em] text-foreground transition-all duration-200 hover:scale-105 hover:text-white md:text-6xl"
@@ -26,6 +18,7 @@ const rulesButtonClass =
   "fixed top-5 right-5 z-50 origin-right text-right text-2xl md:top-12 md:right-16 uppercase tracking-[0.18em] text-zinc-300 transition-all duration-200 hover:text-white hover:scale-105 md:text-5xl"
 
 export default function MenuPage() {
+  const { t } = useLang()
   const [selectedMode, setSelectedMode] = useState("normal")
   const [customSettings, setCustomSettings] = useState({
     lives: 3,
@@ -77,16 +70,16 @@ export default function MenuPage() {
       <div className="pointer-events-none fixed inset-0 -z-10 bg-[#070b16]/65" />
       <div className="mx-auto flex min-h-dvh w-full flex-col px-5 py-5 pb-24 md:h-full md:min-h-0 md:px-18 md:py-12">
         <div className="pointer-events-none mt-10 text-center whitespace-nowrap text-4xl font-bold uppercase tracking-[0.22em] text-foreground md:mt-0 md:text-7xl">
-          Созвездия
+          {t("menu.title")}
         </div>
         <Link href="/rules?returnTo=/menu" className={rulesButtonClass}>
-          Правила
+          {t("rules")}
         </Link>
 
         <div className="mt-8 grid flex-1 gap-14 md:mt-14 md:grid-cols-[0.92fr_1.08fr] md:gap-12">
           <section className="pr-0 md:ml-10">
             <h2 className="mb-5 text-3xl font-bold uppercase tracking-[0.1em] text-foreground md:whitespace-nowrap md:text-5xl">
-              Режим игры
+              {t("menu.mode")}
             </h2>
             <div className="mb-8 h-px w-full bg-foreground/20" />
 
@@ -100,9 +93,9 @@ export default function MenuPage() {
                     onClick={() => setSelectedMode(mode.id)}
                     className="flex flex-col items-start gap-2 text-left"
                   >
-                    <span className={modeClass(isSelected)}>{mode.label}</span>
+                    <span className={modeClass(isSelected)}>{t(`mode.${mode.id}`)}</span>
                     <span className="ml-6 text-xl leading-tight tracking-[0.08em] text-zinc-500 md:whitespace-nowrap md:text-3xl md:leading-none">
-                      {mode.description}
+                      {t(`mode.${mode.id}.desc`)}
                     </span>
                   </button>
                 )
@@ -112,13 +105,13 @@ export default function MenuPage() {
 
           <section className="pl-2">
             <div className="mb-5 text-3xl font-bold uppercase tracking-[0.18em] text-white md:whitespace-nowrap md:text-5xl">
-                Индивидуальная настройка
+                {t("menu.custom")}
             </div>
             <div className="mb-8 h-px w-full bg-foreground/20" />
 
             <div className="flex flex-col gap-10">
               <div className="flex flex-col gap-3 md:grid md:grid-cols-[auto_1fr] md:items-baseline">
-                <p className="whitespace-nowrap text-3xl leading-none tracking-[0.08em] text-white md:text-5xl">Жизни</p>
+                <p className="whitespace-nowrap text-3xl leading-none tracking-[0.08em] text-white md:text-5xl">{t("menu.lives")}</p>
                 <div className="flex flex-wrap gap-8 pl-6 md:justify-center md:gap-10 md:pl-0">
                   {[1, 3, 5].map((num) => (
                     <button
@@ -133,7 +126,7 @@ export default function MenuPage() {
               </div>
 
               <div className="flex flex-col gap-3 md:grid md:grid-cols-[auto_1fr] md:items-baseline">
-                <p className="whitespace-nowrap text-3xl leading-none tracking-[0.08em] text-white md:text-5xl">Способ ввода</p>
+                <p className="whitespace-nowrap text-3xl leading-none tracking-[0.08em] text-white md:text-5xl">{t("menu.input")}</p>
                 <div className="flex flex-wrap gap-8 pl-6 md:justify-center md:gap-12 md:pl-0">
                   {inputMethodChoices.map((method) => (
                     <button
@@ -141,14 +134,14 @@ export default function MenuPage() {
                       onClick={() => setCustom({ inputMethod: method.id })}
                       className={`${optionClass(isCustom && customSettings.inputMethod === method.id)}`}
                     >
-                      {method.label}
+                      {t(`input.${method.id}`)}
                     </button>
                   ))}
                 </div>
               </div>
 
               <div className="flex flex-col gap-3 md:grid md:grid-cols-[auto_1fr] md:items-baseline">
-                <p className="whitespace-nowrap text-3xl leading-none tracking-[0.08em] text-white md:text-5xl">Подсказки</p>
+                <p className="whitespace-nowrap text-3xl leading-none tracking-[0.08em] text-white md:text-5xl">{t("menu.hints")}</p>
                 <div className="flex flex-wrap gap-8 pl-6 md:justify-center md:gap-10 md:pl-0">
                   {difficultyChoices.map((diff) => (
                     <button
@@ -156,7 +149,7 @@ export default function MenuPage() {
                       onClick={() => setCustom({ difficulty: diff.id })}
                       className={`${optionClass(isCustom && customSettings.difficulty === diff.id)}`}
                     >
-                      {diff.label}
+                      {t(`hints.${diff.id}`)}
                     </button>
                   ))}
                 </div>
@@ -166,7 +159,7 @@ export default function MenuPage() {
         </div>
 
         <Link href={gameUrl} className={actionButtonClass}>
-          Начать
+          {t("menu.start")}
         </Link>
       </div>
     </main>

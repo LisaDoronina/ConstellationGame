@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { Suspense } from "react"
 import SkyMap from "./sky-map"
+import { useLang } from "../i18n"
 
 const topRightButtonClass =
   "pointer-events-auto origin-right text-right text-2xl uppercase tracking-[0.18em] text-zinc-300 transition-all duration-200 hover:text-white hover:scale-105 md:text-5xl"
@@ -12,9 +13,10 @@ const actionButtonClass =
   "pointer-events-auto origin-right whitespace-nowrap text-right text-3xl uppercase tracking-[0.18em] text-foreground transition-all duration-200 hover:scale-105 hover:text-white md:text-6xl"
 
 function ResultContent() {
+  const { t, name } = useLang()
   const searchParams = useSearchParams()
   const result = searchParams.get("result") || "lost"
-  const reason = searchParams.get("reason") || "Неизвестная причина"
+  const reason = searchParams.get("reason") || t("result.unknown")
   const start = searchParams.get("start") || "—"
   const target = searchParams.get("target") || "—"
   const rawPath = searchParams.get("path")
@@ -45,22 +47,22 @@ function ResultContent() {
         <div className="relative mx-auto flex min-h-dvh w-full flex-col px-5 py-5 md:px-16 md:py-12">
           <div className="relative flex flex-col items-center gap-3 md:flex-row md:items-start md:justify-center">
             <div className="pointer-events-none whitespace-nowrap text-center text-4xl font-bold uppercase tracking-[0.22em] text-foreground md:text-7xl">
-              {result === "won" ? "Победа" : "Поражение"}
+              {result === "won" ? t("result.won") : t("result.lost")}
             </div>
             <Link href={rulesHref} className={`order-first self-end md:order-none md:absolute md:right-0 ${topRightButtonClass}`}>
-              Правила
+              {t("rules")}
             </Link>
           </div>
 
         <div className="mt-8 mx-auto flex w-full max-w-6xl justify-between gap-4 md:mt-14 md:gap-8">
           <div className="flex flex-col text-left md:block">
-            <p className="text-2xl font-bold tracking-[0.08em] text-white md:text-5xl">Старт</p>
-            <p className="text-2xl tracking-[0.08em] text-zinc-400 md:ml-14 md:text-5xl">{start}</p>
+            <p className="text-2xl font-bold tracking-[0.08em] text-white md:text-5xl">{t("start")}</p>
+            <p className="text-2xl tracking-[0.08em] text-zinc-400 md:ml-14 md:text-5xl">{name(start)}</p>
           </div>
 
           <div className="flex flex-col-reverse text-right md:block [&>p]:origin-right">
-            <p className="text-2xl tracking-[0.08em] text-zinc-400 md:mr-14 md:text-5xl">{target}</p>
-            <p className="text-2xl font-bold tracking-[0.08em] text-white md:text-5xl">Финиш</p>
+            <p className="text-2xl tracking-[0.08em] text-zinc-400 md:mr-14 md:text-5xl">{name(target)}</p>
+            <p className="text-2xl font-bold tracking-[0.08em] text-white md:text-5xl">{t("finish")}</p>
 
           </div>
         </div>
@@ -72,19 +74,19 @@ function ResultContent() {
             </div>
           ) : (
             <div className="flex min-h-48 w-full max-w-6xl md:min-h-[28rem] items-center justify-center border border-foreground/20 bg-foreground/5">
-              <p className="text-2xl tracking-[0.08em] text-zinc-500 md:text-5xl">Изображение маршрута недоступно</p>
+              <p className="text-2xl tracking-[0.08em] text-zinc-500 md:text-5xl">{t("result.noImage")}</p>
             </div>
           )}
 
           <div className="w-full max-w-6xl">
             <p className="text-2xl tracking-[0.08em] text-zinc-400 md:text-4xl">
-              {path.length > 0 ? path.join(" → ") : reason}
+              {path.length > 0 ? path.map(name).join(" → ") : reason}
             </p>
           </div>
 
         </div>
           <Link href="/menu" className={`absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-5 md:bottom-12 md:right-14 ${actionButtonClass}`}>
-            На главную
+            {t("result.home")}
           </Link>
         </div>
     </main>
@@ -92,11 +94,12 @@ function ResultContent() {
 }
 
 export default function ResultPage() {
+  const { t } = useLang()
   return (
     <Suspense
       fallback={
         <main className="min-h-screen bg-background flex items-center justify-center">
-          <p className="text-2xl tracking-[0.08em] text-zinc-400 md:text-4xl">Загрузка...</p>
+          <p className="text-2xl tracking-[0.08em] text-zinc-400 md:text-4xl">{t("loading")}</p>
         </main>
       }
     >
