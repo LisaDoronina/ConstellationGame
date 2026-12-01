@@ -1,5 +1,6 @@
 // SVG version of services/src/path_builder.py: RA 360→0 left to right, Dec −90→90.
 import boundaries from "./boundaries.json"
+import { useLang } from "../i18n"
 import { centerOffset, mapX } from "./projection"
 
 const GREEN = "#29d17d"
@@ -68,6 +69,7 @@ function Dot({ x, dec, color }) {
 }
 
 export default function SkyMap({ path, target, moveOwners }) {
+  const { t } = useLang()
   // moveOwners[i] made the move that reached path[i + 1].
   const stops = path
     .map((name, i) => ({ name, owner: moveOwners[i - 1] }))
@@ -81,7 +83,7 @@ export default function SkyMap({ path, target, moveOwners }) {
   const place = ([ra, dec]) => ({ x: mapX(ra, offset), dec })
 
   return (
-    <svg viewBox="0 0 720 360" className="h-auto w-full bg-[#090b17]" overflow="hidden" role="img" aria-label="Маршрут партии">
+    <svg viewBox="0 0 720 360" className="h-auto w-full bg-[#090b17]" overflow="hidden" role="img" aria-label={t("result.map")}>
       {SHIFTS.map((shift) => (
         <g key={shift}>
           {shapes.map(({ name, outline, fill }, i) => (
@@ -99,11 +101,11 @@ export default function SkyMap({ path, target, moveOwners }) {
       {stops.map((stop, i) => (
         <Dot key={i} {...place(stop.at)} color={stop.owner === "model" ? "#6fdcff" : GREEN} />
       ))}
-      {stops.length > 0 && <Label {...place(stops[0].at)}>Старт</Label>}
+      {stops.length > 0 && <Label x={place(stops[0].at).x} dec={stops[0].at[1]}>{t("start")}</Label>}
       {finish && (
         <>
           <Dot {...place(finish)} color={GREEN} />
-          <Label {...place(finish)}>Финиш</Label>
+          <Label x={place(finish).x} dec={finish[1]}>{t("finish")}</Label>
         </>
       )}
     </svg>

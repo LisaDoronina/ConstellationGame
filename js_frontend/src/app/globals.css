@@ -128,15 +128,7 @@
   h3,
   h4,
   h5,
-  h6 {
-    display: inline-block;
-
-    @media (width >= 48rem) {
-      transform: scaleX(1.45);
-      transform-origin: left center;
-    }
-  }
-
+  h6,
   a,
   button,
   input,
@@ -146,10 +138,16 @@
   span,
   textarea {
     display: inline-block;
+    transform-origin: left center;
+  }
 
-    @media (width >= 48rem) {
+  @media (min-width: 768px) {
+    h1, h2, h3, h4, h5, h6 {
+      transform: scaleX(1.45);
+    }
+
+    a, button, input, label, li, p, span, textarea {
       transform: scaleX(1.2);
-      transform-origin: left center;
     }
   }
 

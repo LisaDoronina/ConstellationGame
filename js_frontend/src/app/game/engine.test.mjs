@@ -1,7 +1,8 @@
 // Run: node app/game/engine.test.mjs
 import assert from "node:assert/strict"
 import { constellations } from "./constellations-data.js"
-import { startGame, playerMove, modelMove } from "./engine.js"
+import { startGame, playerMove, modelMove, findName } from "./engine.js"
+import { englishNames } from "./english-names.js"
 import { centerOffset, mapX } from "../result/projection.js"
 
 for (let i = 0; i < 2000; i++) {
@@ -33,6 +34,15 @@ let dying = startGame(1)
 dying = playerMove(dying, "")
 assert.equal(dying.game_over, true)
 assert.equal(playerMove(dying, dying.neighbors[0]), dying)
+
+// English names are accepted too (any case, accents optional) and map to the Russian id.
+assert.equal(findName(" URSA major "), "Большая Медведица")
+assert.equal(findName("Bootes"), "Волопас")
+assert.equal(findName("Boötes"), "Волопас")
+assert.equal(findName("nonsense"), undefined)
+assert.equal(findName(""), undefined)
+for (const name of Object.keys(constellations)) assert(englishNames[name], `no English name for ${name}`)
+assert.equal(new Set(Object.values(englishNames)).size, Object.keys(constellations).length)
 
 // A route across RA 0h stays together in the middle of the result map.
 const ras = [350, 370, 395]
