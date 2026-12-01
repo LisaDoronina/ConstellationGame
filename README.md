@@ -2,29 +2,26 @@
 
 ## Light version (this branch)
 
-A static site: no database, login, backend or OpenAI. The rules and the opponent run in the browser (`js_frontend/src/app/game/engine.js`). The Java, C++ and Python sections below apply only to the full version.
+A static site: no database, login, backend or OpenAI. The rules and the opponent run in the browser (`js_frontend/src/app/game/engine.js`). The Java, C++ and database notes below apply only to the full version.
 
 ```
 cd js_frontend/src
 npm install
 node app/game/engine.test.mjs   # engine self-check
-npm run dev                     # http://localhost:3000/games/constellations/
+npm run dev                     # http://localhost:3000/
 npm run build                   # static site in out/
 ```
 
-Deploy: upload the **contents** of `out/` to R2 under `games/constellations/`, keeping folders and content types. Whatever serves the bucket must return `.../menu/index.html` for the URL `.../menu/`.
+Deploy: every push to `light` publishes the game to https://games.astroolymp.com (`.github/workflows/deploy.yml`).
 
-To use another URL, change `basePath` in `next.config.mjs` and rebuild.
+Set up once:
+1. Cloudflare: create the Pages project `constellationgame` (direct upload) with production branch `light`.
+2. Pages → `constellationgame` → Custom domains → add `games.astroolymp.com`.
+3. GitHub → Settings → Secrets and variables → Actions: `CLOUDFLARE_API_TOKEN` (Pages edit rights) and `CLOUDFLARE_ACCOUNT_ID`.
 
-**Model setup (OpenAI):** 
+To serve the game from a folder instead of the domain root, set `basePath` in `next.config.mjs` and rebuild.
 
-- install python dependencies ```pip install -r requirements.txt``` 
-
-- copy ```.env.example``` to ```.env``` and set your OpenAI API key there ```OPENAI_API_KEY=sk-...```
-
-- to run tests ```python python_ml/test/test_model_service.py```
-
-- to run the server ```python python_ml/src/main.py``` or ```python -m python_ml.src.main```
+**Full version:**
 
 - to run front:
 ```cd js_frontend\src```
