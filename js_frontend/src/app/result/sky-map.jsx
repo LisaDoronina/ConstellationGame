@@ -1,10 +1,7 @@
 // SVG version of services/src/path_builder.py: RA 360→0 left to right, Dec −90→90.
 import boundaries from "./boundaries.json"
-<<<<<<< HEAD
 import { useLang } from "../i18n"
-=======
 import { centerOffset, mapX } from "./projection"
->>>>>>> origin/light
 
 const GREEN = "#29d17d"
 // Enough 360° copies to fill the map at any turn.
@@ -86,11 +83,7 @@ export default function SkyMap({ path, target, moveOwners }) {
   const place = ([ra, dec]) => ({ x: mapX(ra, offset), dec })
 
   return (
-<<<<<<< HEAD
-    <svg viewBox="0 0 720 360" className="h-auto w-full bg-[#090b17]" role="img" aria-label={t("result.map")}>
-=======
-    <svg viewBox="0 0 720 360" className="h-auto w-full bg-[#090b17]" overflow="hidden" role="img" aria-label="Маршрут партии">
->>>>>>> origin/light
+    <svg viewBox="0 0 720 360" className="h-auto w-full bg-[#090b17]" overflow="hidden" role="img" aria-label={t("result.map")}>
       {SHIFTS.map((shift) => (
         <g key={shift}>
           {shapes.map(({ name, outline, fill }, i) => (
@@ -108,19 +101,11 @@ export default function SkyMap({ path, target, moveOwners }) {
       {stops.map((stop, i) => (
         <Dot key={i} {...place(stop.at)} color={stop.owner === "model" ? "#6fdcff" : GREEN} />
       ))}
-<<<<<<< HEAD
-      {stops.length > 0 && <Label at={stops[0].at}>{t("start")}</Label>}
-      {Object.hasOwn(boundaries, target) && (
-        <>
-          <Dot at={center(target)} color={GREEN} />
-          <Label at={center(target)}>{t("finish")}</Label>
-=======
-      {stops.length > 0 && <Label {...place(stops[0].at)}>Старт</Label>}
+      {stops.length > 0 && <Label x={place(stops[0].at).x} dec={stops[0].at[1]}>{t("start")}</Label>}
       {finish && (
         <>
           <Dot {...place(finish)} color={GREEN} />
-          <Label {...place(finish)}>Финиш</Label>
->>>>>>> origin/light
+          <Label x={place(finish).x} dec={finish[1]}>{t("finish")}</Label>
         </>
       )}
     </svg>

@@ -128,19 +128,7 @@
   h3,
   h4,
   h5,
-<<<<<<< HEAD
   h6,
-=======
-  h6 {
-    display: inline-block;
-
-    @media (width >= 48rem) {
-      transform: scaleX(1.45);
-      transform-origin: left center;
-    }
-  }
-
->>>>>>> origin/light
   a,
   button,
   input,
@@ -150,15 +138,7 @@
   span,
   textarea {
     display: inline-block;
-<<<<<<< HEAD
     transform-origin: left center;
-=======
-
-    @media (width >= 48rem) {
-      transform: scaleX(1.2);
-      transform-origin: left center;
-    }
->>>>>>> origin/light
   }
 
   @media (min-width: 768px) {

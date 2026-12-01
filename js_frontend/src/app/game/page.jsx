@@ -10,17 +10,10 @@ import { fold } from "./english-names"
 import { useLang } from "../i18n"
 
 const topRightButtonClass =
-<<<<<<< HEAD
   "fixed top-5 right-5 z-50 origin-right text-right text-2xl md:top-12 md:right-16 uppercase tracking-[0.18em] text-zinc-300 transition-all duration-200 hover:text-white hover:scale-105 md:text-5xl"
 
 const bottomRightActionClass =
   "fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-5 z-50 origin-right whitespace-nowrap text-right text-3xl md:bottom-12 md:right-16 uppercase tracking-[0.18em] text-foreground transition-all duration-200 hover:scale-105 hover:text-white md:text-6xl"
-=======
-  "absolute top-4 right-4 md:fixed md:top-12 md:right-16 z-50 origin-right text-right text-2xl uppercase tracking-[0.18em] text-zinc-300 transition-all duration-200 hover:text-white hover:scale-105 md:text-5xl"
-
-const bottomRightActionClass =
-  "fixed bottom-4 right-4 md:bottom-12 md:right-16 z-50 origin-right whitespace-nowrap text-right text-3xl uppercase tracking-[0.18em] text-foreground transition-all duration-200 hover:scale-105 hover:text-white md:text-6xl"
->>>>>>> origin/light
 
 function toFullConstellationName(name) {
   if (typeof name !== "string") return name
@@ -366,13 +359,9 @@ function GameContent() {
 
   return (
     <main
-<<<<<<< HEAD
       className={`relative isolate min-h-dvh bg-background flex flex-col items-center px-5 pt-5 pb-28 transition-colors duration-300 overflow-x-hidden md:h-dvh md:px-14 md:py-12 md:overflow-hidden ${
         feedback === "success" ? "bg-green-950/30" : feedback === "error" ? "bg-red-950/30" : ""
       }`}
-=======
-      className="relative isolate min-h-[100dvh] md:h-screen bg-background flex flex-col items-center px-4 pt-4 pb-24 md:px-14 md:py-12 md:overflow-y-auto"
->>>>>>> origin/light
     >
       <img
         src={`${process.env.NEXT_PUBLIC_BASE_PATH}/background_v3.jpg`}
@@ -390,7 +379,6 @@ function GameContent() {
         {t("rules")}
       </Link>
 
-<<<<<<< HEAD
       <div className="relative z-10 mt-10 flex w-full max-w-6xl justify-between gap-4 md:mt-24 md:gap-8">
         <div className="flex flex-col gap-1 text-left">
           <p className="text-2xl font-bold tracking-[0.08em] text-white md:text-5xl">{t("start")}</p>
@@ -399,33 +387,16 @@ function GameContent() {
         <div className="flex flex-col gap-1 text-right [&>p]:origin-right">
           <p className="text-2xl font-bold tracking-[0.08em] text-white md:text-5xl">{t("finish")}</p>
           <p className="text-2xl tracking-[0.08em] text-zinc-300 md:text-5xl">{name(gameState.targetConstellation)}</p>
-=======
-      <div className="relative z-10 mt-12 flex w-full max-w-6xl justify-between gap-4 md:mt-24 md:gap-8">
-        <div className="flex flex-col gap-1 text-left">
-          <p className="text-3xl md:text-5xl font-bold tracking-[0.08em] text-white">Старт</p>
-          <p className="text-2xl md:text-5xl tracking-[0.08em] text-zinc-300">{gameState.startConstellation}</p>
-        </div>
-        <div className="flex flex-col gap-1 text-right [&>p]:origin-right">
-          <p className="text-3xl md:text-5xl font-bold tracking-[0.08em] text-white">Финиш</p>
-          <p className="text-2xl md:text-5xl tracking-[0.08em] text-zinc-300">{gameState.targetConstellation}</p>
->>>>>>> origin/light
         </div>
       </div>
 
       <div className="relative z-10 flex flex-1 flex-col items-center justify-center w-full mt-6 md:-mt-12">
         <div className="mb-4 flex w-full max-w-3xl flex-col items-center gap-1 text-center [&>p]:origin-center">
           <p className="text-3xl tracking-[0.08em] text-white md:text-6xl text-bold">
-<<<<<<< HEAD
             {t("game.current")}
           </p>
           <p className="text-4xl md:text-6xl font-bold text-foreground tracking-[0.12em] drop-shadow-[0_0_20px_rgba(255,255,255,0.4)]">
             {name(gameState.currentConstellation)}
-=======
-            Текущее созвездие
-          </p>
-          <p className="text-3xl md:text-6xl font-bold text-foreground tracking-[0.12em] drop-shadow-[0_0_20px_rgba(255,255,255,0.4)]">
-            {gameState.currentConstellation}
->>>>>>> origin/light
           </p>
         </div>
 
@@ -439,11 +410,7 @@ function GameContent() {
             ) : !gameState.isPlayerTurn ? (
               <ThinkingDots />
             ) : (
-<<<<<<< HEAD
               <p className="text-3xl text-center origin-center md:text-4xl">{t("game.yourTurn")}</p>
-=======
-              <p className="text-2xl md:text-4xl text-center origin-center">Ваш ход</p>
->>>>>>> origin/light
             )}
           </div>
         </div>
@@ -464,19 +431,11 @@ function GameContent() {
                 spellCheck={false}
                 enterKeyHint="go"
                 disabled={!gameState.isPlayerTurn || gameState.gameStatus !== "playing"}
-<<<<<<< HEAD
                 className="relative z-10 w-full bg-transparent border-b-2 border-foreground/30 text-foreground text-left text-3xl md:text-4xl py-2 tracking-[0.08em] placeholder:text-zinc-600 focus:outline-none focus:border-foreground transition-colors disabled:opacity-50"
               />
               {autocomplete && autocomplete.toLowerCase() !== input.toLowerCase() && (
-                <div className="absolute inset-0 flex items-center pointer-events-none">
-                  <span className="text-3xl md:text-4xl text-zinc-500 tracking-[0.08em]">
-=======
-                className="relative z-10 w-full bg-transparent border-b-2 border-foreground/30 text-foreground text-left text-2xl md:text-4xl py-2 tracking-[0.08em] placeholder:text-zinc-600 focus:outline-none focus:border-foreground transition-colors disabled:opacity-50"
-              />
-              {autocomplete && autocomplete.toLowerCase() !== input.toLowerCase() && (
                 <div className="absolute inset-0 z-20 flex items-center pointer-events-none">
-                  <span className="text-2xl md:text-4xl text-zinc-500 tracking-[0.08em]">
->>>>>>> origin/light
+                  <span className="text-3xl md:text-4xl text-zinc-500 tracking-[0.08em]">
                     <span className="invisible">{input}</span>
                     <button
                       type="button"
@@ -491,7 +450,6 @@ function GameContent() {
                 </div>
               )}
             </div>
-<<<<<<< HEAD
             {autocomplete && <p className="hidden md:block text-2xl text-zinc-500 mt-2 text-left tracking-[0.08em]">{t("game.tabHint")}</p>}
             {/* phones have no Tab key: one tap plays the suggested move */}
             {autocomplete && (
@@ -503,9 +461,6 @@ function GameContent() {
                 {autocomplete}
               </button>
             )}
-=======
-            {autocomplete && <p className="hidden md:inline-block text-2xl text-zinc-500 mt-2 text-left tracking-[0.08em]">Tab для автодополнения</p>}
->>>>>>> origin/light
           </form>
 
           {showHints && (
@@ -514,11 +469,7 @@ function GameContent() {
                 type="button"
                 onClick={checkIfUsed}
                 disabled={!input.trim()}
-<<<<<<< HEAD
                 className="text-3xl md:text-4xl cursor-pointer transition-all duration-200 grayscale opacity-60 hover:opacity-100 hover:scale-105 disabled:opacity-20 disabled:cursor-not-allowed"
-=======
-                className="text-2xl md:text-4xl cursor-pointer transition-all duration-200 grayscale opacity-60 hover:opacity-100 hover:scale-105 disabled:opacity-20 disabled:cursor-not-allowed"
->>>>>>> origin/light
                 style={{ transform: 'scaleX(1)' }}
               >
                 🔍
@@ -529,23 +480,13 @@ function GameContent() {
 
         {/* Hidden, not removed, while the AI thinks: the page does not jump. */}
         {showNeighbors && (
-<<<<<<< HEAD
-          <div className="mb-8 -mt-2 text-center max-w-4xl">
+          <div className={`mb-8 -mt-2 text-center max-w-4xl ${isPlaying && gameState.isPlayerTurn ? "" : "invisible"}`}>
             <div className="mx-auto flex flex-wrap justify-center gap-x-2 gap-y-2 md:gap-x-4 md:gap-y-3 md:px-4">
               {neighborMoves.map((move) => (
                 <button
                   key={move}
                   onClick={() => setInput(name(move))}
                   className="inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full px-4 py-2 text-xl leading-none transition-colors tracking-[0.06em] text-foreground/70 hover:text-foreground"
-=======
-          <div className={`mb-8 -mt-2 text-center max-w-4xl ${isPlaying && gameState.isPlayerTurn ? "" : "invisible"}`}>
-            <div className="mx-auto flex flex-wrap justify-center gap-x-4 gap-y-3 px-4">
-              {neighborMoves.map((move) => (
-                <button
-                  key={move}
-                  onClick={() => setInput(move)}
-                  className="inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full px-4 py-2 text-xl md:text-3xl leading-none transition-colors tracking-[0.06em] text-foreground/70 hover:text-foreground"
->>>>>>> origin/light
                 >
                   {name(move)}
                 </button>
@@ -559,15 +500,9 @@ function GameContent() {
       </div>
 
 
-<<<<<<< HEAD
       <div className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-5 z-50 flex flex-col items-start md:bottom-12 md:left-16">
         <p className="text-muted-foreground/60 mb-1 uppercase tracking-[0.15em] text-2xl md:text-3xl">
           {t("game.lives")}
-=======
-      <div className="fixed bottom-4 left-4 md:bottom-12 md:left-16 z-50 flex flex-col items-start">
-        <p className="text-muted-foreground/60 mb-1 uppercase tracking-[0.15em] text-xl md:text-3xl">
-          Жизни
->>>>>>> origin/light
         </p>
         <div className="flex gap-2">
           {Array.from({ length: gameState.maxLives }).map((_, i) => (
@@ -582,19 +517,11 @@ function GameContent() {
       </div>
 
       {checkResult && (
-<<<<<<< HEAD
         <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 md:bottom-12">
           <p className={`text-2xl md:text-4xl tracking-[0.08em] whitespace-nowrap ${
             checkResult === "used" ? "text-amber-500" : "text-zinc-400"
           }`}>
-            {checkResult === "used" ? t("game.used") : t("game.unused")}
-=======
-        <div className="fixed bottom-20 md:bottom-12 left-1/2 -translate-x-1/2 z-50">
-          <p className={`text-2xl md:text-4xl tracking-[0.08em] whitespace-nowrap ${
-            checkResult === "used" ? "text-amber-500" : "text-zinc-400"
-          }`}>
-            {{ used: "Уже названо", unused: "Ещё не названо", unknown: "Нет такого созвездия" }[checkResult]}
->>>>>>> origin/light
+            {checkResult === "used" ? t("game.used") : checkResult === "unknown" ? t("game.unknown") : t("game.unused")}
           </p>
         </div>
       )}
@@ -638,4 +565,3 @@ export default function GamePage() {
     </Suspense>
   )
 }
-
