@@ -1,7 +1,7 @@
 // SVG version of services/src/path_builder.py: RA 360→0 left to right, Dec −90→90.
 import boundaries from "./boundaries.json"
 import { useLang } from "../i18n"
-import { centerOffset, mapX } from "./projection"
+import { centerOffset } from "./projection"
 
 const GREEN = "#29d17d"
 // Enough 360° copies to fill the map at any turn.
@@ -49,8 +49,8 @@ function center(name) {
 function Label({ x, dec, children }) {
   return (
     <text
-      x={Math.min(Math.max(x, 24), 696)}
-      y={Math.max((90 - dec) * 2 - 8, 12)}
+      x={x}
+      y={(90 - dec) * 2 - 8}
       textAnchor="middle"
       fontSize="12"
       fontWeight="bold"
@@ -75,28 +75,43 @@ export default function SkyMap({ path, target, moveOwners }) {
     .map((name, i) => ({ name, owner: moveOwners[i - 1] }))
     .filter(({ name }) => Object.hasOwn(boundaries, name))
     .map((stop) => ({ ...stop, at: center(stop.name) }))
-  const line = stops.length > 1 ? unwrap(stops.map((stop) => stop.at)) : []
   const visited = new Set(stops.map((stop) => stop.name))
-  const finish = Object.hasOwn(boundaries, target) ? center(target) : null
-  const ras = (line.length ? line : stops.map((stop) => stop.at)).map(([ra]) => ra)
-  const offset = centerOffset(ras.length || !finish ? ras : [finish[0]])
-  const place = ([ra, dec]) => ({ x: mapX(ra, offset), dec })
+  const finishAt = Object.hasOwn(boundaries, target) ? center(target) : null
+  // Stops plus finish on one continuous 360° copy, so the finish is centered together with the path.
+  const all = [...stops.map((stop) => stop.at), ...(finishAt ? [finishAt] : [])]
+  const route = all.length ? unwrap(all) : []
+  const line = stops.length > 1 ? route.slice(0, stops.length) : []
+  const finish = finishAt && route[route.length - 1]
+  const offset = centerOffset(route.map(([ra]) => ra))
+  const place = ([ra, dec]) => ({ x: (360 - ra - offset) * 2, dec })
+
+  // Zoom to the route with a margin, 2:1 like the map, at most 2× in.
+  const xs = route.map((point) => place(point).x)
+  const ys = route.map(([, dec]) => (90 - dec) * 2)
+  const PAD = 40
+  let viewBox = "0 0 720 360"
+  if (route.length) {
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2
+    const cy = (Math.min(...ys) + Math.max(...ys)) / 2
+    const width = Math.max(360, Math.max(...xs) - Math.min(...xs) + 2 * PAD, (Math.max(...ys) - Math.min(...ys) + 2 * PAD) * 2)
+    viewBox = `${cx - width / 2} ${cy - width / 4} ${width} ${width / 2}`
+  }
 
   return (
-    <svg viewBox="0 0 720 360" className="h-auto w-full bg-[#090b17]" overflow="hidden" role="img" aria-label={t("result.map")}>
+    <svg viewBox={viewBox} className="h-auto w-full bg-[#090b17]" overflow="hidden" role="img" aria-label={t("result.map")}>
       {SHIFTS.map((shift) => (
         <g key={shift}>
           {shapes.map(({ name, outline, fill }, i) => (
             <g key={i}>
               {visited.has(name) && <polygon points={toSvg(fill, shift + offset)} fill={GREEN} fillOpacity="0.18" />}
-              <polyline points={toSvg(outline, shift + offset)} fill="none" stroke="white" strokeOpacity="0.75" strokeWidth="0.6" />
+              <polyline points={toSvg(outline, shift + offset)} fill="none" stroke="white" strokeOpacity="0.75" strokeWidth="0.6" vectorEffect="non-scaling-stroke" />
             </g>
           ))}
         </g>
       ))}
       {line.length > 0 &&
         SHIFTS.map((shift) => (
-          <polyline key={shift} points={toSvg(line, shift + offset)} fill="none" stroke={GREEN} strokeWidth="2" />
+          <polyline key={shift} points={toSvg(line, shift + offset)} fill="none" stroke={GREEN} strokeWidth="2" vectorEffect="non-scaling-stroke" />
         ))}
       {stops.map((stop, i) => (
         <Dot key={i} {...place(stop.at)} color={stop.owner === "model" ? "#6fdcff" : GREEN} />

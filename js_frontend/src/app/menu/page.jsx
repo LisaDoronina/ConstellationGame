@@ -66,7 +66,8 @@ export default function MenuPage() {
       <div className={`${pageShell} min-h-dvh md:h-full md:min-h-0`}>
         <h1 className={pageTitle}>{t("menu.title")}</h1>
         <a href="https://astroolymp.com/" className={cornerTopLeft}>
-          ← StellarTask
+          {/* The arrow glyph sits at x-height; lift it to the middle of the capitals. */}
+          <span className="relative -top-[0.1em]">←</span> StellarTask
         </a>
         <Link href="/rules?returnTo=/menu" className={cornerTopRight}>
           {t("rules")}
