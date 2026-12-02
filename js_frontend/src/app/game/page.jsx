@@ -2,18 +2,12 @@
 
 import { useState, useEffect, useCallback, useRef, Suspense, useMemo } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import Link from "next/link"
 import { allConstellations } from "./constellations-data"
 import shortToFullNames from "./short-to-full-names"
 import { startGame, playerMove, modelMove, findName } from "./engine"
 import { fold } from "./english-names"
 import { useLang } from "../i18n"
-
-const topRightButtonClass =
-  "fixed top-5 right-5 z-50 origin-right text-right text-2xl md:top-12 md:right-16 uppercase tracking-[0.18em] text-zinc-300 transition-all duration-200 hover:text-white hover:scale-105 md:text-5xl"
-
-const bottomRightActionClass =
-  "fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-5 z-50 origin-right whitespace-nowrap text-right text-3xl md:bottom-12 md:right-16 uppercase tracking-[0.18em] text-foreground transition-all duration-200 hover:scale-105 hover:text-white md:text-6xl"
+import { pageShell, cornerBottomRight, Loading } from "../chrome"
 
 function toFullConstellationName(name) {
   if (typeof name !== "string") return name
@@ -201,7 +195,7 @@ function GameContent() {
       : state
   }, [game, endedEarly, lives, difficulty, inputMethod])
 
-  // An unfinished game survives a visit to the rules page (same tab only).
+  // An unfinished game survives a reload (same tab only).
   useEffect(() => {
     let saved = null
     try {
@@ -341,25 +335,16 @@ function GameContent() {
     }
   }, [gameState, router])
 
-  if (!gameState) {
-    return (
-      <main className="min-h-screen bg-background flex items-center justify-center">
-        <p className="text-muted-foreground text-2xl tracking-[0.15em]">{t("loading")}</p>
-      </main>
-    )
-  }
+  if (!gameState) return <Loading />
 
   const isPlaying = gameState.gameStatus === "playing"
   const neighborMoves = (gameState.availableMoves || []).filter((name) => !gameState.usedConstellations.has(name))
   const showNeighbors = inputMethod === "select"
   const showHints = gameState.difficulty === "easy"
 
-  const gameParams = `lives=${lives}&difficulty=${difficulty}&inputMethod=${inputMethod}`
-  const returnUrl = `/game?${gameParams}`
-
   return (
     <main
-      className={`relative isolate min-h-dvh bg-background flex flex-col items-center px-5 pt-5 pb-28 transition-colors duration-300 overflow-x-hidden md:h-dvh md:px-14 md:py-12 md:overflow-hidden ${
+      className={`${pageShell} relative isolate min-h-dvh bg-background items-center transition-colors duration-300 overflow-x-hidden md:h-dvh md:overflow-hidden ${
         feedback === "success" ? "bg-green-950/30" : feedback === "error" ? "bg-red-950/30" : ""
       }`}
     >
@@ -375,11 +360,7 @@ function GameContent() {
         }`}
       />
 
-      <Link href={`/rules?returnTo=${encodeURIComponent(returnUrl)}`} className={topRightButtonClass}>
-        {t("rules")}
-      </Link>
-
-      <div className="relative z-10 mt-10 flex w-full max-w-6xl justify-between gap-4 md:mt-24 md:gap-8">
+      <div className="relative z-10 flex w-full justify-between gap-4 md:gap-8">
         <div className="flex flex-col gap-1 text-left">
           <p className="text-2xl font-bold tracking-[0.08em] text-white md:text-5xl">{t("start")}</p>
           <p className="text-2xl tracking-[0.08em] text-zinc-300 md:text-5xl">{name(gameState.startConstellation)}</p>
@@ -390,9 +371,9 @@ function GameContent() {
         </div>
       </div>
 
-      <div className="relative z-10 flex flex-1 flex-col items-center justify-center w-full mt-6 md:-mt-12">
-        <div className="mb-4 flex w-full max-w-3xl flex-col items-center gap-1 text-center [&>p]:origin-center">
-          <p className="text-3xl tracking-[0.08em] text-white md:text-6xl text-bold">
+      <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-5 md:gap-6 [@media(max-height:760px)]:md:gap-3 w-full mt-8 md:mt-0">
+        <div className="flex w-full max-w-3xl flex-col items-center gap-1 text-center [&>p]:origin-center">
+          <p className="text-2xl md:text-5xl tracking-[0.08em] text-white">
             {t("game.current")}
           </p>
           <p className="text-4xl md:text-6xl font-bold text-foreground tracking-[0.12em] drop-shadow-[0_0_20px_rgba(255,255,255,0.4)]">
@@ -400,8 +381,9 @@ function GameContent() {
           </p>
         </div>
 
-        <div className="mb-4 flex w-full max-w-3xl flex-col items-center">
-          <div className="mb-6 h-px w-24 bg-foreground/20 " />
+        <div className="h-px w-24 bg-foreground/20" />
+
+        <div className="flex w-full max-w-3xl flex-col items-center">
           <div className="flex min-h-[2.5rem] items-center justify-center tracking-[0.1em] text-zinc-300">
             {!isPlaying ? (
               <p className="text-2xl md:text-4xl text-center origin-center">
@@ -415,7 +397,7 @@ function GameContent() {
           </div>
         </div>
 
-        <div className="w-full max-w-xl mb-4 flex items-end gap-3 md:gap-6">
+        <div className="w-full max-w-xl flex items-start gap-3 md:gap-6">
           <form onSubmit={handleSubmit} className="min-w-0 flex-1">
             <div className="relative">
               <input
@@ -450,7 +432,10 @@ function GameContent() {
                 </div>
               )}
             </div>
-            {autocomplete && <p className="hidden md:block text-2xl text-zinc-500 mt-2 text-left tracking-[0.08em]">{t("game.tabHint")}</p>}
+            {/* Always mounted so the row below does not jump when a suggestion appears. */}
+            <p className={`hidden md:block text-2xl text-zinc-500 mt-2 text-left tracking-[0.08em] ${autocomplete ? "" : "invisible"}`}>
+              {t("game.tabHint")}
+            </p>
             {/* phones have no Tab key: one tap plays the suggested move */}
             {autocomplete && (
               <button
@@ -464,7 +449,7 @@ function GameContent() {
           </form>
 
           {showHints && (
-            <div className="shrink-0 relative flex items-end pb-2 z-20">
+            <div className="shrink-0 relative z-20 flex h-[calc(3.25rem+2px)] md:h-[calc(3.5rem+2px)] items-center">
               <button
                 type="button"
                 onClick={checkIfUsed}
@@ -480,7 +465,7 @@ function GameContent() {
 
         {/* Hidden, not removed, while the AI thinks: the page does not jump. */}
         {showNeighbors && (
-          <div className={`mb-8 -mt-2 text-center max-w-4xl ${isPlaying && gameState.isPlayerTurn ? "" : "invisible"}`}>
+          <div className={`text-center max-w-4xl ${isPlaying && gameState.isPlayerTurn ? "" : "invisible"}`}>
             <div className="mx-auto flex flex-wrap justify-center gap-x-2 gap-y-2 md:gap-x-4 md:gap-y-3 md:px-4">
               {neighborMoves.map((move) => (
                 <button
@@ -527,10 +512,7 @@ function GameContent() {
       )}
 
       {/* End game button - bottom right with padding */}
-      <button
-        onClick={handleEndGame}
-        className={bottomRightActionClass}
-      >
+      <button onClick={handleEndGame} className={`${cornerBottomRight} fixed`}>
         {t("game.end")}
       </button>
 
@@ -552,15 +534,8 @@ function GameContent() {
 }
 
 export default function GamePage() {
-  const { t } = useLang()
   return (
-    <Suspense
-      fallback={
-        <main className="min-h-screen bg-background flex items-center justify-center">
-          <p className="text-muted-foreground text-2xl tracking-[0.15em]">{t("loading")}</p>
-        </main>
-      }
-    >
+    <Suspense fallback={<Loading />}>
       <GameContent />
     </Suspense>
   )
