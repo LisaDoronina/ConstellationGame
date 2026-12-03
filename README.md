@@ -1,18 +1,27 @@
 # ConstellationGame
 
-**Ollama & Model setup:** 
+## Light version (this branch)
 
-- install python dependencies ```pip install -r requirements.txt``` 
+A static site: no database, login, backend or OpenAI. The rules and the opponent run in the browser (`js_frontend/src/app/game/engine.js`). The Java, C++ and database notes below apply only to the full version.
 
-- install ollama on https://ollama.ai
+```
+cd js_frontend/src
+npm install
+node app/game/engine.test.mjs   # engine self-check
+npm run dev                     # http://localhost:3000/
+npm run build                   # static site in out/
+```
 
-- start Ollama service ```ollama serve```
+Deploy: every push to `light` publishes the game to https://games.astroolymp.com (`.github/workflows/deploy.yml`).
 
-- pull the model ```ollama pull gemma3:12b```
+Set up once:
+1. Cloudflare: create the Pages project `constellationgame` (direct upload) with production branch `light`.
+2. Pages → `constellationgame` → Custom domains → add `games.astroolymp.com`.
+3. GitHub → Settings → Secrets and variables → Actions: `CLOUDFLARE_API_TOKEN` (Pages edit rights) and `CLOUDFLARE_ACCOUNT_ID`.
 
-- to run tests ```python python_ml/test/test_model_service.py```
+To serve the game from a folder instead of the domain root, set `basePath` in `next.config.mjs` and rebuild.
 
-- to run the server ```python python_ml/src/main.py``` or ```python -m python_ml.src.main```
+**Full version:**
 
 - to run front:
 ```cd js_frontend\src```

@@ -2,18 +2,13 @@
 
 import { useState, useEffect, useCallback, useRef, Suspense, useMemo } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import Link from "next/link"
 import { allConstellations } from "./constellations-data"
 import shortToFullNames from "./short-to-full-names"
-
-const topRightButtonClass =
-  "fixed top-7 right-8 z-50 text-right text-4xl uppercase tracking-[0.18em] text-zinc-300 transition-colors duration-200 hover:text-white md:top-12 md:right-14 md:text-5xl"
-
-const topLeftUserClass =
-  "fixed top-7 left-8 z-50 text-left text-4xl text-zinc-300 md:top-12 md:left-14 md:text-5xl"
-
-const bottomRightActionClass =
-  "fixed bottom-7 right-8 z-50 whitespace-nowrap text-right text-5xl uppercase tracking-[0.18em] text-foreground transition-all duration-200 hover:scale-105 hover:text-white md:bottom-12 md:right-14 md:text-6xl"
+import { startGame, playerMove, modelMove, findName } from "./engine"
+import { fold } from "./english-names"
+import { useLang } from "../i18n"
+import SkyMap from "../result/sky-map"
+import { pageShell, cornerBottomRight, Loading } from "../chrome"
 
 function toFullConstellationName(name) {
   if (typeof name !== "string") return name
@@ -32,10 +27,11 @@ function toFullConstellationName(name) {
 }
 
 function ThinkingDots() {
+  const { t } = useLang()
   return (
     <div
       className="mx-auto flex w-fit items-center justify-center gap-[14px]"
-      aria-label="ИИ думает"
+      aria-label={t("game.thinking")}
       role="status"
     >
       {[0, 1, 2].map((index) => (
@@ -136,12 +132,12 @@ function normalizeGameState(rawState, { initialLives, difficulty, inputMethod, p
     rawState.reason ??
     (rawState.game_over
       ? currentConstellation === targetConstellation
-        ? "Вы достигли конечного созвездия"
+        ? (playerTurn === false ? "reason.reached" : "reason.aiReached")
         : Number(rawState.player_lives) <= 0
-        ? "Закончились жизни"
+        ? "reason.noLives"
         : Number(rawState.model_lives) <= 0
-        ? "У ИИ закончились жизни"
-        : "Нет доступных ходов"
+        ? "reason.aiNoLives"
+        : "reason.noMoves"
       : "") ??
     previousState?.endReason ??
     ""
@@ -175,188 +171,55 @@ function normalizeGameState(rawState, { initialLives, difficulty, inputMethod, p
   }
 }
 
-async function readResponsePayload(response) {
-  const text = await response.text()
-  if (!text) return null
-
-  try {
-    return JSON.parse(text)
-  } catch {
-    return { error: text }
-  }
-}
-
-function ConstellationBackground({
-  usedConstellations,
-  onSelect,
-  isPlayerTurn,
-  showUsed,
-}) {
-  const gridPositions = useMemo(() => {
-    const positions = []
-    const cols = 8
-    const rows = 11
-
-    const isExcluded = (col, row) => {
-      if (row <= 1 && col >= 6) return true
-      if (row >= 9 && col <= 2) return true
-      if (row >= 9 && col >= 5) return true
-      if (row >= 2 && row <= 8 && col >= 2 && col <= 5) return true
-      return false
-    }
-
-    const seed = 54321
-    const random = (i) => {
-      const x = Math.sin(seed + i * 7777) * 10000
-      return x - Math.floor(x)
-    }
-
-    let idx = 0
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < cols; col++) {
-        if (!isExcluded(col, row) && idx < allConstellations.length) {
-          positions.push({
-            col,
-            row,
-            rotation: (random(idx) > 0.5 ? 1 : -1) * (10 + random(idx + 100) * 30),
-          })
-          idx++
-        }
-      }
-    }
-
-    while (positions.length < allConstellations.length) {
-      const i = positions.length
-      positions.push({
-        col: i % cols,
-        row: Math.floor(i / cols),
-        rotation: (random(i) > 0.5 ? 1 : -1) * (10 + random(i + 100) * 30),
-      })
-    }
-
-    return positions
-  }, [])
-
-  return (
-    <div className="fixed inset-0 overflow-hidden pointer-events-none z-0 p-4">
-      <div className="relative w-full h-full">
-        {allConstellations.map((name, i) => {
-          const isUsed = usedConstellations.has(name)
-          const pos = gridPositions[i]
-          const left = `${(pos.col / 7) * 90 + 5}%`
-          const top = `${(pos.row / 10) * 90 + 5}%`
-
-          return (
-            <button
-              key={name}
-              onClick={() => {
-                if (isPlayerTurn && !isUsed) {
-                  onSelect(name)
-                }
-              }}
-              disabled={!isPlayerTurn || isUsed}
-              className={`absolute text-base md:text-lg font-bold transition-all duration-300 pointer-events-auto whitespace-nowrap tracking-[0.1em] ${
-                isUsed && showUsed
-                  ? "text-amber-500/50"
-                  : isUsed
-                  ? "text-muted-foreground/20"
-                  : "text-muted-foreground/30 hover:text-muted-foreground/60 cursor-pointer"
-              }`}
-              style={{
-                left,
-                top,
-                transform: `rotate(${pos.rotation}deg)`,
-              }}
-            >
-              {name}
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
 function GameContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const inputRef = useRef(null)
+  const { t, name, lang } = useLang()
 
-  const lives = parseInt(searchParams.get("lives") || "3")
+  const lives = Math.max(1, Math.min(10, parseInt(searchParams.get("lives")) || 3))
   const difficulty = searchParams.get("difficulty") || "medium"
   const inputMethod = searchParams.get("inputMethod") || "type"
+  const map = searchParams.get("map")
+  const storageKey = `game:${lives}:${difficulty}:${inputMethod}`
 
   const [input, setInput] = useState("")
   const [feedback, setFeedback] = useState(null)
-  const [gameState, setGameState] = useState(null)
+  const [game, setGame] = useState(null)
+  const [endedEarly, setEndedEarly] = useState(false)
   const [autocomplete, setAutocomplete] = useState(null)
   const [checkResult, setCheckResult] = useState(null)
-  const [requestError, setRequestError] = useState("")
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [isWaitingForModel, setIsWaitingForModel] = useState(false)
-  const [isLoggedIn, setIsLoggedIn] = useState(false)
-  const [username, setUsername] = useState("")
-  const [userId, setUserId] = useState(null)
 
+  const gameState = useMemo(() => {
+    const state = normalizeGameState(game, { initialLives: lives, difficulty, inputMethod })
+    return state && endedEarly
+      ? { ...state, gameStatus: "lost", endReason: "reason.endedEarly" }
+      : state
+  }, [game, endedEarly, lives, difficulty, inputMethod])
+
+  // An unfinished game survives a reload (same tab only).
   useEffect(() => {
-    const loggedIn = localStorage.getItem("isLoggedIn") === "true"
-    const storedUsername = localStorage.getItem("username")
-    const storedUserId = localStorage.getItem("userId")
-    setIsLoggedIn(loggedIn)
-    if (storedUsername) {
-      setUsername(storedUsername)
-    }
-    if (storedUserId) {
-      const parsedUserId = Number(storedUserId)
-      if (Number.isInteger(parsedUserId) && parsedUserId > 0) {
-        setUserId(parsedUserId)
-      }
-    }
-  }, [])
-
-  const startGame = useCallback(async () => {
-    setRequestError("")
-    setGameState(null)
-
-    if (!Number.isInteger(userId) || userId <= 0) {
-      setRequestError("Нужно войти в аккаунт перед началом игры")
-      return
-    }
-
+    let saved = null
     try {
-      const response = await fetch("api/game/start", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, lives }),
-      })
-
-      const payload = await readResponsePayload(response)
-
-      if (!response.ok) {
-        setRequestError(payload?.error || "Не удалось начать игру")
-        return
-      }
-
-      const nextState = normalizeGameState(payload, {
-        initialLives: lives,
-        difficulty,
-        inputMethod,
-      })
-
-      if (!nextState) {
-        setRequestError("Бэкенд вернул неполное состояние игры")
-        return
-      }
-
-      setGameState(nextState)
-    } catch {
-      setRequestError("Бэкенд недоступен")
-    }
-  }, [userId, lives, difficulty, inputMethod])
+      saved = JSON.parse(sessionStorage.getItem(storageKey))
+    } catch {}
+    setEndedEarly(false)
+    setGame(saved || startGame(lives))
+  }, [lives, storageKey])
 
   useEffect(() => {
-    startGame()
-  }, [startGame])
+    if (!game) return
+    try {
+      if (game.game_over || endedEarly) sessionStorage.removeItem(storageKey)
+      else sessionStorage.setItem(storageKey, JSON.stringify(game))
+    } catch {}
+  }, [game, endedEarly, storageKey])
+
+  useEffect(() => {
+    if (!game || game.player_turn || game.game_over || endedEarly) return
+    const timeout = setTimeout(() => setGame(modelMove(game)), 900)
+    return () => clearTimeout(timeout)
+  }, [game, endedEarly])
 
   useEffect(() => {
     if (!input.trim() || !gameState) {
@@ -364,15 +227,22 @@ function GameContent() {
       return
     }
 
-    const inputLower = input.toLowerCase()
-    const matches = allConstellations.filter((c) => c.toLowerCase().startsWith(inputLower))
+    // Suggestions are in the language on screen; English also ignores accents.
+    const norm = lang === "en" ? fold : (text) => text.toLowerCase()
+    const typed = norm(input)
+    const matches = allConstellations.map(name).filter((c) => norm(c).startsWith(typed))
 
-    if (matches.length === 1 && matches[0].toLowerCase() !== inputLower) {
+    if (matches.length === 1 && norm(matches[0]) !== typed) {
       setAutocomplete(matches[0])
     } else {
       setAutocomplete(null)
     }
-  }, [input, gameState])
+  }, [input, gameState, lang, name])
+
+  // The input is disabled while the AI moves, which drops the cursor: give it back.
+  useEffect(() => {
+    if (gameState?.isPlayerTurn) inputRef.current?.focus()
+  }, [gameState?.isPlayerTurn])
 
   const handleKeyDown = (e) => {
     if (e.key === "Tab" && autocomplete) {
@@ -382,51 +252,17 @@ function GameContent() {
     }
   }
 
+  const acceptSuggestion = () => {
+    setInput(autocomplete)
+    setAutocomplete(null)
+    // The tap moved focus to the button; take it back so the phone keyboard stays open.
+    inputRef.current?.focus()
+  }
+
   const showFeedback = useCallback((type) => {
     setFeedback(type)
     setTimeout(() => setFeedback(null), 400)
   }, [])
-
-  const requestModelMove = useCallback(async (previousState) => {
-    if (!Number.isInteger(userId) || userId <= 0) {
-      setRequestError("Не удалось выполнить ход ИИ")
-      setIsWaitingForModel(false)
-      return
-    }
-
-    try {
-      const response = await fetch("api/game/model-move", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId }),
-      })
-
-      const payload = await readResponsePayload(response)
-
-      if (!response.ok) {
-        setRequestError(payload?.error || "Не удалось выполнить ход ИИ")
-        return
-      }
-
-      const nextState = normalizeGameState(payload, {
-        initialLives: lives,
-        difficulty,
-        inputMethod,
-        previousState,
-      })
-
-      if (!nextState) {
-        setRequestError("Бэкенд вернул неполное состояние игры")
-        return
-      }
-
-      setGameState(nextState)
-    } catch {
-      setRequestError("Не удалось выполнить ход ИИ")
-    } finally {
-      setIsWaitingForModel(false)
-    }
-  }, [difficulty, inputMethod, lives, userId])
 
   const checkIfUsed = useCallback(() => {
     if (!gameState || !input.trim()) {
@@ -434,8 +270,10 @@ function GameContent() {
       return
     }
 
-    const guess = input.trim()
-    if (gameState.usedConstellations.has(guess)) {
+    const guess = findName(input)
+    if (!guess) {
+      setCheckResult("unknown")
+    } else if (gameState.usedConstellations.has(guess)) {
       setCheckResult("used")
     } else {
       setCheckResult("unused")
@@ -445,56 +283,18 @@ function GameContent() {
   }, [gameState, input])
 
   const submitMove = useCallback(
-    async (guess) => {
-      if (!gameState || !gameState.isPlayerTurn || gameState.gameStatus !== "playing" || !guess || isSubmitting) {
+    (guess) => {
+      if (!gameState || !gameState.isPlayerTurn || gameState.gameStatus !== "playing" || !guess) {
         return
       }
 
       setInput("")
       setAutocomplete(null)
-      setRequestError("")
-      setIsSubmitting(true)
-      setIsWaitingForModel(false)
-
-      try {
-        const response = await fetch("api/game/move", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ userId, move: guess }),
-        })
-
-        const payload = await readResponsePayload(response)
-        const nextState = normalizeGameState(payload, {
-          initialLives: lives,
-          difficulty,
-          inputMethod,
-          previousState: gameState,
-        })
-
-        if (nextState) {
-          setGameState(nextState)
-        }
-
-        if (!response.ok) {
-          setRequestError(payload?.error || "Ход отклонен")
-          showFeedback("error")
-          return
-        }
-
-        showFeedback("success")
-
-        if (nextState && !nextState.isPlayerTurn && nextState.gameStatus === "playing") {
-          setIsWaitingForModel(true)
-          void requestModelMove(nextState)
-        }
-      } catch {
-        setRequestError("Не удалось отправить ход")
-        showFeedback("error")
-      } finally {
-        setIsSubmitting(false)
-      }
+      const next = playerMove(game, guess)
+      setGame(next)
+      showFeedback(next.player_lives < game.player_lives ? "error" : "success")
     },
-    [difficulty, gameState, inputMethod, isSubmitting, lives, requestModelMove, showFeedback, userId]
+    [game, gameState, showFeedback]
   )
 
   const handleSubmit = useCallback(
@@ -509,34 +309,19 @@ function GameContent() {
     setInput(name)
   }, [])
 
-  const handleEndGame = useCallback(async () => {
-    if (!gameState || gameState.gameStatus !== "playing") return
-
-    // Call Java backend to mark game as finished/lost in DB
-    const token = localStorage.getItem('authToken')
-    if (token) {
-      const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8081"
-      try {
-        await fetch(`${apiBaseUrl}/api/games/abort`, {
-          method: 'POST',
-          headers: { 'Authorization': `Bearer ${token}` }
-        })
-      } catch (err) {
-        console.error('Failed to abort game on backend:', err)
-      }
-    }
-
-    setGameState((prev) => prev ? {
-      ...prev,
-      gameStatus: "lost",
-      endReason: "Игра завершена досрочно",
-    } : null)
+  const handleEndGame = useCallback(() => {
+    if (gameState?.gameStatus === "playing") setEndedEarly(true)
   }, [gameState])
 
   useEffect(() => {
     if (gameState?.gameStatus !== "playing" && gameState?.gameStatus) {
       const timeout = setTimeout(() => {
         const path = [gameState.startConstellation, ...gameState.moves.map((move) => move.constellation)]
+        const moveOwners = gameState.moves.map((move, i) => {
+          if (move.player && move.player !== "unknown") return move.player
+          // Infer: first move is player, then alternates (player, model, player, ...)
+          return i % 2 === 0 ? "player" : "model"
+        })
 
         const params = new URLSearchParams({
           result: gameState.gameStatus,
@@ -544,6 +329,7 @@ function GameContent() {
           start: gameState.startConstellation,
           target: gameState.targetConstellation,
           path: JSON.stringify(path),
+          moveOwners: JSON.stringify(moveOwners),
         })
         router.push(`/result?${params.toString()}`)
       }, 1500)
@@ -551,144 +337,167 @@ function GameContent() {
     }
   }, [gameState, router])
 
-  if (!gameState) {
-    return (
-      <main className="min-h-screen bg-background flex items-center justify-center">
-        <p className="text-muted-foreground text-2xl tracking-[0.15em]">Загрузка...</p>
-      </main>
-    )
-  }
+  if (!gameState) return <Loading />
 
-  const neighborMoves = gameState.availableMoves || []
+  const isPlaying = gameState.gameStatus === "playing"
+  const neighborMoves = (gameState.availableMoves || []).filter((name) => !gameState.usedConstellations.has(name))
+  const showMap = map === "on" || map === "names"
   const showNeighbors = inputMethod === "select"
   const showHints = gameState.difficulty === "easy"
 
-  const gameParams = `lives=${lives}&difficulty=${difficulty}&inputMethod=${inputMethod}`
-  const returnUrl = `/game?${gameParams}`
-
   return (
     <main
-      className={`relative isolate h-screen bg-background flex flex-col items-center justify-center px-8 py-7 transition-colors duration-300 md:px-14 md:py-12 overflow-hidden ${
+      className={`${pageShell} relative isolate min-h-dvh bg-background items-center transition-colors duration-300 overflow-x-hidden ${
+        showMap ? "" : "md:h-dvh md:overflow-hidden"
+      } ${
         feedback === "success" ? "bg-green-950/30" : feedback === "error" ? "bg-red-950/30" : ""
       }`}
     >
       <img
-        src="/background_v3.jpg"
+        src={`${process.env.NEXT_PUBLIC_BASE_PATH}/background_v3.jpg`}
         alt=""
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 -z-20 h-full w-full object-cover"
       />
-      <div className="pointer-events-none fixed inset-0 -z-10 bg-[#070b16]/65" />
+      <div
+        className={`pointer-events-none fixed inset-0 -z-10 transition-colors duration-300 ${
+          feedback === "success" ? "bg-green-950/65" : feedback === "error" ? "bg-red-950/65" : "bg-[#070b16]/65"
+        }`}
+      />
 
-
-      <Link href={`/rules?returnTo=${encodeURIComponent(returnUrl)}`} className={topRightButtonClass}>
-        Правила
-      </Link>
-
-      <Link
-        href={isLoggedIn ? "/profile" : "/login"}
-        className={`${topLeftUserClass} uppercase tracking-[0.18em] transition-all duration-200 hover:text-white hover:scale-105`}
-      >
-        {isLoggedIn ? username : "Вход"}
-      </Link>
-
-      <div className="relative z-10 mt-20 flex w-full max-w-6xl justify-between gap-8 md:mt-24">
+      <div className="relative z-10 flex w-full justify-between gap-4 md:gap-8">
         <div className="flex flex-col gap-1 text-left">
-          <p className="text-5xl font-bold tracking-[0.08em] text-white">Старт</p>
-          <p className="text-5xl tracking-[0.08em] text-zinc-300">{gameState.startConstellation}</p>
+          <p className="text-2xl font-bold tracking-[0.08em] text-white md:text-5xl">{t("start")}</p>
+          <p className="text-2xl tracking-[0.08em] text-zinc-300 md:text-5xl">{name(gameState.startConstellation)}</p>
         </div>
-        <div className="flex flex-col gap-1 text-right">
-          <p className="text-5xl font-bold tracking-[0.08em] text-white">Финиш</p>
-          <p className="text-5xl tracking-[0.08em] text-zinc-300">{gameState.targetConstellation}</p>
-        </div>
-      </div>
-
-      <div className="relative z-10 mb-6 flex w-full max-w-3xl flex-col items-center gap-1 text-center">
-        <p className="text-5xl tracking-[0.08em] text-white md:text-6xl text-bold ">
-          Текущее созвездие
-        </p>
-        <p className="text-5xl md:text-6xl font-bold text-foreground tracking-[0.12em] drop-shadow-[0_0_20px_rgba(255,255,255,0.4)]">
-          {gameState.currentConstellation}
-        </p>
-      </div>
-
-      <div className="relative z-10 mb-4 flex w-full max-w-3xl flex-col items-center">
-        <div className="mb-6 h-px w-24 bg-foreground/20" />
-        <div className="flex min-h-[2.5rem] items-center justify-center tracking-[0.1em] text-zinc-300">
-          {isWaitingForModel || !gameState.isPlayerTurn ? (
-            <ThinkingDots />
-          ) : (
-            <p className="text-4xl text-center">Ваш ход</p>
-          )}
+        <div className="flex flex-col gap-1 text-right [&>p]:origin-right">
+          <p className="text-2xl font-bold tracking-[0.08em] text-white md:text-5xl">{t("finish")}</p>
+          <p className="text-2xl tracking-[0.08em] text-zinc-300 md:text-5xl">{name(gameState.targetConstellation)}</p>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="w-full max-w-xl mb-4 relative z-10">
-        <div className="relative">
-          <input
-            ref={inputRef}
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Введите созвездие..."
-            disabled={!gameState.isPlayerTurn || gameState.gameStatus !== "playing" || isWaitingForModel}
-            className="relative z-10 w-full bg-transparent border-b-2 border-foreground/30 text-foreground text-left text-4xl py-2 tracking-[0.08em] placeholder:text-zinc-600 focus:outline-none focus:border-foreground transition-colors disabled:opacity-50"
-          />
-          {autocomplete && autocomplete.toLowerCase() !== input.toLowerCase() && (
-            <div className="absolute inset-0 flex items-center pointer-events-none">
-              <span className="text-4xl text-zinc-500 tracking-[0.08em]">
-                <span className="invisible">{input}</span>
-                <span>{autocomplete.slice(input.length)}</span>
-              </span>
-            </div>
-          )}
+      <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-5 md:gap-6 [@media(max-height:760px)]:md:gap-3 w-full mt-8 md:mt-0">
+        {showMap && (
+          <div className={`w-full shrink-0 border border-foreground/20 opacity-80 xl:-mt-24 ${map === "names" ? "max-w-[36rem]" : "max-w-xs"}`}>
+            <SkyMap path={[gameState.startConstellation]} moveOwners={[]} names={map === "names"} />
+          </div>
+        )}
+        <div className="flex w-full max-w-3xl flex-col items-center gap-1 text-center [&>p]:origin-center">
+          <p className="text-2xl md:text-5xl tracking-[0.08em] text-white">
+            {t("game.current")}
+          </p>
+          <p className="text-4xl md:text-6xl font-bold text-foreground tracking-[0.12em] drop-shadow-[0_0_20px_rgba(255,255,255,0.4)]">
+            {name(gameState.currentConstellation)}
+          </p>
         </div>
-        {autocomplete && <p className="text-2xl text-zinc-500 mt-2 text-left tracking-[0.08em]">Tab для автодополнения</p>}
-      </form>
 
-      {requestError && <p className="text-2xl mb-3 text-red-400 relative z-10 tracking-[0.08em]">{requestError}</p>}
+        <div className="h-px w-24 bg-foreground/20" />
 
-      {showHints && (
-        <button
-          onClick={checkIfUsed}
-          disabled={!input.trim() || isWaitingForModel}
-          className={`text-4xl mb-6 transition-colors duration-200 relative z-10 tracking-[0.08em] ${
-            checkResult === "used" ? "text-amber-500" : "text-zinc-400 hover:text-zinc-300 disabled:opacity-30"
-          }`}
-        >
-          {checkResult === "used" ? "Уже названо" : checkResult === "unused" ? "Ещё не названо" : "Проверить"}
-        </button>
-      )}
-
-      {showNeighbors && (
-        <div className="mb-8 text-center relative z-10">
-          <p className="mb-2 text-2xl tracking-[0.12em] text-zinc-300">Доступные соседи</p>
-          <div className="mx-auto flex max-w-5xl flex-wrap justify-center gap-x-4 gap-y-3 px-4">
-            {neighborMoves.map((move) => (
-              <button
-                key={move}
-                onClick={() => setInput(move)}
-                className={`inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full px-4 py-2 text-xl leading-none transition-colors tracking-[0.06em] ${
-                  gameState.usedConstellations.has(move)
-                    ? "text-amber-500/70 hover:text-amber-500"
-                    : "text-foreground/70 hover:text-foreground"
-                }`}
-              >
-                {move}
-              </button>
-            ))}
-            {neighborMoves.length === 0 && (
-              <p className="text-lg text-muted-foreground tracking-[0.1em]">Нет доступных ходов</p>
+        <div className="flex w-full max-w-3xl flex-col items-center">
+          <div className="flex min-h-[2.5rem] items-center justify-center tracking-[0.1em] text-zinc-300">
+            {!isPlaying ? (
+              <p className="text-2xl md:text-4xl text-center origin-center">
+                {t(gameState.gameStatus === "won" ? "result.won" : "result.lost")}
+              </p>
+            ) : !gameState.isPlayerTurn ? (
+              <ThinkingDots />
+            ) : (
+              <p className="text-3xl text-center origin-center md:text-4xl">{t("game.yourTurn")}</p>
             )}
           </div>
         </div>
-      )}
+
+        <div className="w-full max-w-xl flex items-start gap-3 md:gap-6">
+          <form onSubmit={handleSubmit} className="min-w-0 flex-1">
+            <div className="relative">
+              <input
+                ref={inputRef}
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={t("game.placeholder")}
+                autoCapitalize="words"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="go"
+                disabled={!gameState.isPlayerTurn || gameState.gameStatus !== "playing"}
+                className="relative z-10 w-full bg-transparent border-b-2 border-foreground/30 text-foreground text-left text-3xl md:text-4xl py-2 tracking-[0.08em] placeholder:text-zinc-600 focus:outline-none focus:border-foreground transition-colors disabled:opacity-50"
+              />
+              {autocomplete && autocomplete.toLowerCase() !== input.toLowerCase() && (
+                <div className="absolute inset-0 z-20 flex items-center pointer-events-none">
+                  <span className="text-3xl md:text-4xl text-zinc-500 tracking-[0.08em]">
+                    <span className="invisible">{input}</span>
+                    <button
+                      type="button"
+                      onClick={acceptSuggestion}
+                      disabled={!gameState.isPlayerTurn || gameState.gameStatus !== "playing"}
+                      aria-label={`${t("game.insert")} ${autocomplete}`}
+                      className="pointer-events-auto cursor-pointer py-2"
+                    >
+                      {autocomplete.slice(input.length)}
+                    </button>
+                  </span>
+                </div>
+              )}
+            </div>
+            {/* Always mounted so the row below does not jump when a suggestion appears. */}
+            <p className={`hidden md:block text-2xl text-zinc-500 mt-2 text-left tracking-[0.08em] ${autocomplete ? "" : "invisible"}`}>
+              {t("game.tabHint")}
+            </p>
+            {/* phones have no Tab key: one tap plays the suggested move */}
+            {autocomplete && (
+              <button
+                type="button"
+                onClick={() => submitMove(autocomplete)}
+                className="mt-3 min-h-11 text-2xl text-zinc-300 tracking-[0.08em] underline decoration-1 underline-offset-4 md:hidden"
+              >
+                {autocomplete}
+              </button>
+            )}
+          </form>
+
+          {showHints && (
+            <div className="shrink-0 relative z-20 flex h-[calc(3.25rem+2px)] md:h-[calc(3.5rem+2px)] items-center">
+              <button
+                type="button"
+                onClick={checkIfUsed}
+                disabled={!input.trim()}
+                className="text-3xl md:text-4xl cursor-pointer transition-all duration-200 grayscale opacity-60 hover:opacity-100 hover:scale-105 disabled:opacity-20 disabled:cursor-not-allowed"
+                style={{ transform: 'scaleX(1)' }}
+              >
+                🔍
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Hidden, not removed, while the AI thinks: the page does not jump. */}
+        {showNeighbors && (
+          <div className={`text-center max-w-4xl ${isPlaying && gameState.isPlayerTurn ? "" : "invisible"}`}>
+            <div className="mx-auto flex flex-wrap justify-center gap-x-2 gap-y-2 md:gap-x-4 md:gap-y-3 md:px-4">
+              {neighborMoves.map((move) => (
+                <button
+                  key={move}
+                  onClick={() => setInput(name(move))}
+                  className="inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full px-4 py-2 text-xl leading-none transition-colors tracking-[0.06em] text-foreground/70 hover:text-foreground"
+                >
+                  {name(move)}
+                </button>
+              ))}
+              {neighborMoves.length === 0 && (
+                <p className="text-lg text-muted-foreground tracking-[0.1em]">{t("game.noMoves")}</p>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
 
 
-      <div className="fixed bottom-7 left-8 z-50 flex flex-col items-start md:bottom-12 md:left-14">
-        <p className="text-base text-muted-foreground/60 mb-1 uppercase tracking-[0.15em]">
-          Жизни
+      <div className="fixed bottom-[calc(max(1.25rem,env(safe-area-inset-bottom))+2.5rem)] left-5 z-50 flex flex-col items-start md:bottom-24 md:left-16">
+        <p className="text-muted-foreground/60 mb-1 uppercase tracking-[0.15em] text-2xl md:text-3xl">
+          {t("game.lives")}
         </p>
         <div className="flex gap-2">
           {Array.from({ length: gameState.maxLives }).map((_, i) => (
@@ -702,12 +511,19 @@ function GameContent() {
         </div>
       </div>
 
+      {checkResult && (
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 md:bottom-12">
+          <p className={`text-2xl md:text-4xl tracking-[0.08em] whitespace-nowrap ${
+            checkResult === "used" ? "text-amber-500" : "text-zinc-400"
+          }`}>
+            {checkResult === "used" ? t("game.used") : checkResult === "unknown" ? t("game.unknown") : t("game.unused")}
+          </p>
+        </div>
+      )}
+
       {/* End game button - bottom right with padding */}
-      <button
-        onClick={handleEndGame}
-        className={bottomRightActionClass}
-      >
-        Завершить
+      <button onClick={handleEndGame} className={`${cornerBottomRight} fixed`}>
+        {t("game.end")}
       </button>
 
       <style jsx global>{`
@@ -729,15 +545,8 @@ function GameContent() {
 
 export default function GamePage() {
   return (
-    <Suspense
-      fallback={
-        <main className="min-h-screen bg-background flex items-center justify-center">
-          <p className="text-muted-foreground text-2xl tracking-[0.15em]">Загрузка...</p>
-        </main>
-      }
-    >
+    <Suspense fallback={<Loading />}>
       <GameContent />
     </Suspense>
   )
 }
-
