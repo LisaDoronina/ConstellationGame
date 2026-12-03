@@ -57,6 +57,13 @@ const STRINGS = {
     "result.noImage": "Изображение маршрута недоступно",
     "result.home": "На главную",
     "result.map": "Маршрут партии",
+    "game.insert": "Подставить",
+    "reason.endedEarly": "Игра завершена досрочно",
+    "reason.reached": "Вы достигли конечного созвездия",
+    "reason.aiReached": "ИИ достиг конечного созвездия",
+    "reason.noLives": "Закончились жизни",
+    "reason.aiNoLives": "У ИИ закончились жизни",
+    "reason.noMoves": "Нет доступных ходов",
   },
   en: {
     title: "Constellations — Game",
@@ -112,6 +119,13 @@ const STRINGS = {
     "result.noImage": "Route image unavailable",
     "result.home": "Home",
     "result.map": "Route of the game",
+    "game.insert": "Insert",
+    "reason.endedEarly": "Game ended early",
+    "reason.reached": "You reached the target constellation",
+    "reason.aiReached": "The AI reached the target constellation",
+    "reason.noLives": "You ran out of lives",
+    "reason.aiNoLives": "The AI ran out of lives",
+    "reason.noMoves": "No moves available",
   },
 }
 

@@ -11,7 +11,7 @@ function ResultContent() {
   const { t, name } = useLang()
   const searchParams = useSearchParams()
   const result = searchParams.get("result") || "lost"
-  const reason = searchParams.get("reason") || t("result.unknown")
+  const reason = t(searchParams.get("reason") || "result.unknown")
   const start = searchParams.get("start") || "—"
   const target = searchParams.get("target") || "—"
   const rawPath = searchParams.get("path")

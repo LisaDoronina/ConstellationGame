@@ -131,12 +131,12 @@ function normalizeGameState(rawState, { initialLives, difficulty, inputMethod, p
     rawState.reason ??
     (rawState.game_over
       ? currentConstellation === targetConstellation
-        ? "Вы достигли конечного созвездия"
+        ? (playerTurn === false ? "reason.reached" : "reason.aiReached")
         : Number(rawState.player_lives) <= 0
-        ? "Закончились жизни"
+        ? "reason.noLives"
         : Number(rawState.model_lives) <= 0
-        ? "У ИИ закончились жизни"
-        : "Нет доступных ходов"
+        ? "reason.aiNoLives"
+        : "reason.noMoves"
       : "") ??
     previousState?.endReason ??
     ""
@@ -191,7 +191,7 @@ function GameContent() {
   const gameState = useMemo(() => {
     const state = normalizeGameState(game, { initialLives: lives, difficulty, inputMethod })
     return state && endedEarly
-      ? { ...state, gameStatus: "lost", endReason: "Игра завершена досрочно" }
+      ? { ...state, gameStatus: "lost", endReason: "reason.endedEarly" }
       : state
   }, [game, endedEarly, lives, difficulty, inputMethod])
 
@@ -387,7 +387,7 @@ function GameContent() {
           <div className="flex min-h-[2.5rem] items-center justify-center tracking-[0.1em] text-zinc-300">
             {!isPlaying ? (
               <p className="text-2xl md:text-4xl text-center origin-center">
-                {gameState.gameStatus === "won" ? "Победа" : "Поражение"}
+                {t(gameState.gameStatus === "won" ? "result.won" : "result.lost")}
               </p>
             ) : !gameState.isPlayerTurn ? (
               <ThinkingDots />
@@ -423,7 +423,7 @@ function GameContent() {
                       type="button"
                       onClick={acceptSuggestion}
                       disabled={!gameState.isPlayerTurn || gameState.gameStatus !== "playing"}
-                      aria-label={`Подставить ${autocomplete}`}
+                      aria-label={`${t("game.insert")} ${autocomplete}`}
                       className="pointer-events-auto cursor-pointer py-2"
                     >
                       {autocomplete.slice(input.length)}
