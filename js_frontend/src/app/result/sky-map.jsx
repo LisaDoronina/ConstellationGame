@@ -1,7 +1,7 @@
 // SVG version of services/src/path_builder.py: RA 360→0 left to right, Dec −90→90.
 import boundaries from "./boundaries.json"
 import { useLang } from "../i18n"
-import { centerOffset } from "./projection"
+import { centerOffset, mapX } from "./projection"
 
 const GREEN = "#29d17d"
 // Enough 360° copies to fill the map at any turn.
@@ -68,8 +68,8 @@ function Dot({ x, dec, color }) {
   return <circle cx={x} cy={(90 - dec) * 2} r="3.5" fill={color} />
 }
 
-export default function SkyMap({ path, target, moveOwners }) {
-  const { t } = useLang()
+export default function SkyMap({ path, target, moveOwners, names }) {
+  const { t, name: displayName } = useLang()
   // moveOwners[i] made the move that reached path[i + 1].
   const stops = path
     .map((name, i) => ({ name, owner: moveOwners[i - 1] }))
@@ -85,20 +85,8 @@ export default function SkyMap({ path, target, moveOwners }) {
   const offset = centerOffset(route.map(([ra]) => ra))
   const place = ([ra, dec]) => ({ x: (360 - ra - offset) * 2, dec })
 
-  // Zoom to the route with a margin, 2:1 like the map, at most 2× in.
-  const xs = route.map((point) => place(point).x)
-  const ys = route.map(([, dec]) => (90 - dec) * 2)
-  const PAD = 40
-  let viewBox = "0 0 720 360"
-  if (route.length) {
-    const cx = (Math.min(...xs) + Math.max(...xs)) / 2
-    const cy = (Math.min(...ys) + Math.max(...ys)) / 2
-    const width = Math.max(360, Math.max(...xs) - Math.min(...xs) + 2 * PAD, (Math.max(...ys) - Math.min(...ys) + 2 * PAD) * 2)
-    viewBox = `${cx - width / 2} ${cy - width / 4} ${width} ${width / 2}`
-  }
-
   return (
-    <svg viewBox={viewBox} className="h-auto w-full bg-[#090b17]" overflow="hidden" role="img" aria-label={t("result.map")}>
+    <svg viewBox="0 0 720 360" className="h-auto w-full bg-[#090b17]" overflow="hidden" role="img" aria-label={t("result.map")}>
       {SHIFTS.map((shift) => (
         <g key={shift}>
           {shapes.map(({ name, outline, fill }, i) => (
@@ -109,6 +97,15 @@ export default function SkyMap({ path, target, moveOwners }) {
           ))}
         </g>
       ))}
+      {names &&
+        Object.keys(boundaries).map((id) => {
+          const [ra, dec] = center(id)
+          return (
+            <text key={id} x={mapX(ra, offset)} y={(90 - dec) * 2 + 11} textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="10" fill="white" fillOpacity="0.8" stroke="#090b17" strokeWidth="2" paintOrder="stroke">
+              {displayName(id)}
+            </text>
+          )
+        })}
       {line.length > 0 &&
         SHIFTS.map((shift) => (
           <polyline key={shift} points={toSvg(line, shift + offset)} fill="none" stroke={GREEN} strokeWidth="2" vectorEffect="non-scaling-stroke" />

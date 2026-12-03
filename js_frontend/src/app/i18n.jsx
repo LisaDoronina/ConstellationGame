@@ -18,6 +18,10 @@ const STRINGS = {
     "menu.lives": "Жизни",
     "menu.input": "Способ ввода",
     "menu.hints": "Подсказки",
+    "menu.map": "Карта",
+    "map.off": "нет",
+    "map.on": "да",
+    "map.names": "с названиями",
     "menu.start": "Начать",
     "mode.easy": "Легкий",
     "mode.easy.desc": "5 жизней, подсказки, из списка",
@@ -79,6 +83,10 @@ const STRINGS = {
     "menu.lives": "Lives",
     "menu.input": "Input method",
     "menu.hints": "Hints",
+    "menu.map": "Map",
+    "map.off": "no",
+    "map.on": "yes",
+    "map.names": "with names",
     "menu.start": "Play",
     "mode.easy": "Easy",
     "mode.easy.desc": "5 lives, hints, pick from a list",
@@ -170,7 +178,7 @@ export function LangToggle() {
       type="button"
       onClick={() => choose(lang === "ru" ? "en" : "ru")}
       aria-label={t("toggle")}
-      className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-5 z-50 text-2xl uppercase tracking-[0.18em] text-zinc-300 transition-colors duration-200 hover:text-white md:bottom-12 md:left-16 md:text-4xl"
+      className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-5 z-50 text-2xl uppercase tracking-[0.18em] origin-left text-zinc-300 transition-all duration-200 hover:scale-105 hover:text-zinc-100 md:bottom-12 md:left-16 md:text-4xl"
     >
       {lang === "ru" ? "EN" : "RU"}
     </button>

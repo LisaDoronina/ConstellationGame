@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { useLang } from "../i18n"
+import { useLang, LangToggle } from "../i18n"
 import { pageShell, cornerTopLeft, cornerTopRight, cornerBottomRight, pageTitle, titleGap, sectionHeading, divider, sectionGap } from "../chrome"
 
 // Labels live in i18n.jsx under mode.<id>, hints.<id> and input.<id>.
@@ -12,6 +12,8 @@ const difficultyChoices = [{ id: "easy" }, { id: "medium" }]
 
 const inputMethodChoices = [{ id: "type" }, { id: "select" }]
 
+const mapChoices = ["off", "on", "names"]
+
 export default function MenuPage() {
   const { t } = useLang()
   const [selectedMode, setSelectedMode] = useState("normal")
@@ -20,6 +22,9 @@ export default function MenuPage() {
     difficulty: "medium",
     inputMethod: "type",
   })
+
+  // A display option: choosing it keeps the selected mode.
+  const [map, setMap] = useState("off")
 
   const getGameSettings = () => {
     if (selectedMode === "custom") {
@@ -36,7 +41,7 @@ export default function MenuPage() {
   }
 
   const settings = getGameSettings()
-  const gameUrl = `/game?lives=${settings.lives}&difficulty=${settings.difficulty}&inputMethod=${settings.inputMethod}`
+  const gameUrl = `/game?lives=${settings.lives}&difficulty=${settings.difficulty}&inputMethod=${settings.inputMethod}&map=${map}`
   const isCustom = selectedMode === "custom"
 
   const setCustom = (patch) => {
@@ -147,6 +152,17 @@ export default function MenuPage() {
                   ))}
                 </div>
               </div>
+
+              <div className="flex flex-col gap-3 md:grid md:grid-cols-[auto_1fr] md:items-baseline">
+                <p className="whitespace-nowrap text-3xl leading-none tracking-[0.08em] text-white md:text-5xl">{t("menu.map")}</p>
+                <div className="flex flex-wrap gap-8 pl-6 md:justify-center md:gap-10 md:pl-0">
+                  {mapChoices.map((choice) => (
+                    <button key={choice} onClick={() => setMap(choice)} className={optionClass(map === choice)}>
+                      {t(`map.${choice}`)}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           </section>
         </div>
@@ -155,6 +171,7 @@ export default function MenuPage() {
           {t("menu.start")}
         </Link>
       </div>
+      <LangToggle />
     </main>
   )
 }

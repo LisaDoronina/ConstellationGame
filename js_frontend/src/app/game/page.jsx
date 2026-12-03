@@ -7,6 +7,7 @@ import shortToFullNames from "./short-to-full-names"
 import { startGame, playerMove, modelMove, findName } from "./engine"
 import { fold } from "./english-names"
 import { useLang } from "../i18n"
+import SkyMap from "../result/sky-map"
 import { pageShell, cornerBottomRight, Loading } from "../chrome"
 
 function toFullConstellationName(name) {
@@ -179,6 +180,7 @@ function GameContent() {
   const lives = Math.max(1, Math.min(10, parseInt(searchParams.get("lives")) || 3))
   const difficulty = searchParams.get("difficulty") || "medium"
   const inputMethod = searchParams.get("inputMethod") || "type"
+  const map = searchParams.get("map")
   const storageKey = `game:${lives}:${difficulty}:${inputMethod}`
 
   const [input, setInput] = useState("")
@@ -339,12 +341,15 @@ function GameContent() {
 
   const isPlaying = gameState.gameStatus === "playing"
   const neighborMoves = (gameState.availableMoves || []).filter((name) => !gameState.usedConstellations.has(name))
+  const showMap = map === "on" || map === "names"
   const showNeighbors = inputMethod === "select"
   const showHints = gameState.difficulty === "easy"
 
   return (
     <main
-      className={`${pageShell} relative isolate min-h-dvh bg-background items-center transition-colors duration-300 overflow-x-hidden md:h-dvh md:overflow-hidden ${
+      className={`${pageShell} relative isolate min-h-dvh bg-background items-center transition-colors duration-300 overflow-x-hidden ${
+        showMap ? "" : "md:h-dvh md:overflow-hidden"
+      } ${
         feedback === "success" ? "bg-green-950/30" : feedback === "error" ? "bg-red-950/30" : ""
       }`}
     >
@@ -372,6 +377,11 @@ function GameContent() {
       </div>
 
       <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-5 md:gap-6 [@media(max-height:760px)]:md:gap-3 w-full mt-8 md:mt-0">
+        {showMap && (
+          <div className={`w-full shrink-0 border border-foreground/20 opacity-80 xl:-mt-24 ${map === "names" ? "max-w-[36rem]" : "max-w-xs"}`}>
+            <SkyMap path={[gameState.startConstellation]} moveOwners={[]} names={map === "names"} />
+          </div>
+        )}
         <div className="flex w-full max-w-3xl flex-col items-center gap-1 text-center [&>p]:origin-center">
           <p className="text-2xl md:text-5xl tracking-[0.08em] text-white">
             {t("game.current")}

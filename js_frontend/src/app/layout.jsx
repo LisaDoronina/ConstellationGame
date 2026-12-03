@@ -1,6 +1,6 @@
 import { Amatic_SC } from 'next/font/google'
 import './globals.css'
-import { LangProvider, LangToggle } from './i18n'
+import { LangProvider } from './i18n'
 
 const base = process.env.NEXT_PUBLIC_BASE_PATH
 
@@ -38,7 +38,6 @@ export default function RootLayout({ children }) {
     <html lang="ru" className="dark">
       <body className={`${amaticSc.variable} font-sans antialiased`}>
         <LangProvider>
-          <LangToggle />
           {children}
         </LangProvider>
       </body>
