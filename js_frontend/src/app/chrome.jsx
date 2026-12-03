@@ -7,7 +7,7 @@ export const pageShell = "mx-auto flex w-full flex-col px-5 pt-5 pb-28 md:px-16 
 
 const corner = "z-50 uppercase tracking-[0.18em] transition-all duration-200 hover:scale-105 hover:text-white"
 
-export const cornerTopLeft = `${corner} fixed top-5 left-5 md:top-12 md:left-16 origin-left whitespace-nowrap text-2xl md:text-3xl text-zinc-300`
+export const cornerTopLeft = `${corner} fixed top-5 left-5 md:top-12 md:left-16 origin-left whitespace-nowrap text-2xl md:text-4xl text-zinc-300`
 export const cornerTopRight = `${corner} fixed top-5 right-5 md:top-12 md:right-16 origin-right text-right text-2xl md:text-5xl text-zinc-300`
 // Pages add the position: fixed (menu, game) or absolute (result, so it scrolls with the map).
 export const cornerBottomRight = `${corner} bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-5 md:bottom-12 md:right-16 origin-right whitespace-nowrap text-right text-3xl md:text-6xl text-foreground`
