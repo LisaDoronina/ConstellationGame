@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation"
 import { Suspense } from "react"
 import SkyMap from "./sky-map"
 import { useLang } from "../i18n"
-import { pageShell, cornerTopRight, cornerBottomRight, pageTitle, titleGap, Loading } from "../chrome"
+import { pageShell, cornerBottomRight, pageTitle, titleGap, Loading } from "../chrome"
 
 function ResultContent() {
   const { t, name } = useLang()
@@ -27,7 +27,6 @@ function ResultContent() {
   }
   const path = parseList(rawPath)
   const moveOwners = parseList(rawMoveOwners)
-  const rulesHref = `/rules?returnTo=${encodeURIComponent(`/result?${searchParams.toString()}`)}`
 
   return (
     <main className="relative isolate min-h-dvh bg-background">
@@ -41,10 +40,6 @@ function ResultContent() {
 
       <div className={`${pageShell} relative min-h-dvh`}>
         <h1 className={pageTitle}>{result === "won" ? t("result.won") : t("result.lost")}</h1>
-        <Link href={rulesHref} className={cornerTopRight}>
-          {t("rules")}
-        </Link>
-
         <p className="mt-4 origin-center self-center text-center text-xl md:text-4xl tracking-[0.08em] text-zinc-400">{reason}</p>
 
         <div className={`${titleGap} flex w-full justify-between gap-4 md:gap-8`}>
